@@ -963,13 +963,13 @@ $('mus').addEventListener('click',e=>{if(!AC)initAudio();unlockAudio();musicTogg
  if(location.protocol.startsWith('http')){let ws=null,told=false,lastSave='';
   const sendWS=o=>{try{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}catch(e){}};
   const carry=()=>{const hum=S.balls.filter(b=>!b.bot).map(b=>[b.name,b.sim]);newLobby();for(const [n,sim] of hum)if(!S.byName.has(n)){join(n,false);const b=S.byName.get(n);if(b){b.sim=sim;b.drop=0;b.label=2;b.arrow=2;b.spot=0}}S.jb={list:[],t:0}};
-  // ---- voice clips from the "voice" folder: one plays at the start of every 2nd lobby ----
+  // ---- voice clips from the "voice" folder: one plays at the start of every lobby ----
   let VL=[],vi=0,vPlaying=false,lastPh=S.phase;
   const loadV=()=>fetch('/voice/list').then(r=>r.json()).then(l=>{VL=Array.isArray(l)?l:[]}).catch(()=>{});loadV();setInterval(loadV,60000);
   window.playVoice=(force)=>{if(vPlaying||!VL.length)return false;const f=VL[vi++%VL.length];const a=new Audio('/voice/'+encodeURIComponent(f));a.volume=1;vPlaying=true;
    const g=MUS&&MUS.gain?MUS.gain.gain:null,old=g?g.value:0;try{if(g&&AC)g.setTargetAtTime(old*.2,AC.currentTime,.15)}catch(e){}
    const done=()=>{vPlaying=false;try{if(g&&AC)g.setTargetAtTime(old,AC.currentTime,.4)}catch(e){}};a.onended=done;a.onerror=done;a.play().catch(done);return true};
-  setInterval(()=>{if(S.phase!==lastPh){if(S.phase==='lobby'&&S.game%2===0)setTimeout(()=>playVoice(),1200);lastPh=S.phase}},250);
+  setInterval(()=>{if(S.phase!==lastPh){if(S.phase==='lobby')setTimeout(()=>playVoice(),1200);lastPh=S.phase}},250);
   const onCmd=m=>{switch(m.cmd){
    case 'start':if(S.phase==='lobby'||S.phase==='win')S.t=0;break;
    case 'skip':carry();toast('NEXT ROUND!','big');break;
