@@ -76,7 +76,37 @@ async function download(url) {
   }
   throw new Error(why || "no connection");
 }
+async function downloadBin(url) {
+  if (typeof fetch === "function") {
+    try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return Buffer.from(await r.arrayBuffer()); } catch (e) {}
+  }
+  for (const bin of ["curl.exe", "curl"]) {
+    try { return execFileSync(bin, ["-fsSL", url], { maxBuffer: 50e6, windowsHide: true, timeout: 30000 }); } catch (e) {}
+  }
+  throw new Error("no connection");
+}
+// Voice clips: keeps the "voice" folder matching the list on GitHub (voice/list.txt).
+async function syncVoice() {
+  const dir = path.join(__dirname, "voice"), seen = path.join(dir, ".synced");
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const list = (await download(UPDATE_BASE + "voice/list.txt?t=" + Date.now())).split(/\r?\n/).map((l) => l.trim().split(/\s+/)).filter((x) => x[0] && /^[\w.-]+\.(mp3|m4a|wav|ogg|aac|mp4)$/i.test(x[0]));
+    let got = 0;
+    for (const [name, size] of list) {
+      const f = path.join(dir, name);
+      let have = -1; try { have = fs.statSync(f).size; } catch (e) {}
+      if (have === +size) continue;
+      fs.writeFileSync(f, await downloadBin(UPDATE_BASE + "voice/" + encodeURIComponent(name) + "?t=" + Date.now())); got++;
+    }
+    let old = []; try { old = fs.readFileSync(seen, "utf8").split("\n").filter(Boolean); } catch (e) {}
+    const now = list.map((x) => x[0]);
+    for (const n of old) if (!now.includes(n)) { try { fs.unlinkSync(path.join(dir, path.basename(n))); } catch (e) {} }
+    fs.writeFileSync(seen, now.join("\n"));
+    console.log("[update] voice clips are up to date (" + now.length + " clips" + (got ? ", " + got + " new" : "") + ")");
+  } catch (e) { console.log("[update] Couldn't check voice clips (" + e.message + "). Using the ones on this laptop."); }
+}
 async function autoUpdate() {
+  await syncVoice();
   for (const f of ["game.html", "control.html"]) {
     try {
       const txt = await download(UPDATE_BASE + f + "?t=" + Date.now());
