@@ -23,7 +23,7 @@ const server = http.createServer((req, res) => {
   if (req.url.startsWith("/favicon")) { res.writeHead(204); return res.end(); }
   // Voice clips: put audio files in the "voice" folder next to this file.
   if (req.url.startsWith("/voice")) {
-    const VDIR = path.join(__dirname, "voice"), TYPES = { ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".wav": "audio/wav", ".ogg": "audio/ogg", ".webm": "audio/webm" };
+    const VDIR = path.join(__dirname, "voice"), TYPES = { ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".wav": "audio/wav", ".ogg": "audio/ogg", ".webm": "audio/webm", ".mp4": "video/mp4" };
     try { fs.mkdirSync(VDIR, { recursive: true }); } catch (e) {}
     if (req.url.split("?")[0] === "/voice/list") {
       let list = []; try { list = fs.readdirSync(VDIR).filter((f) => TYPES[path.extname(f).toLowerCase()]); } catch (e) {}
