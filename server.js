@@ -51,13 +51,23 @@ const lanIPs = () => Object.values(os.networkInterfaces()).flat().filter((i) => 
 
 // ---------- auto-update: grab the newest game from GitHub at startup ----------
 const UPDATE_BASE = "https://raw.githubusercontent.com/lastonestanding123/Last-one-standing/main/";
+const { execFileSync } = require("child_process");
+async function download(url) {
+  let why = "";
+  if (typeof fetch === "function") {
+    try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.text(); why = "HTTP " + r.status; }
+    catch (e) { why = (e.cause && (e.cause.code || e.cause.message)) || e.message; }
+  }
+  // Fallback: Windows' built-in curl uses the system certificates, which works when antivirus scans secure connections.
+  for (const bin of ["curl.exe", "curl"]) {
+    try { return execFileSync(bin, ["-fsSL", url], { encoding: "utf8", maxBuffer: 20e6, windowsHide: true, timeout: 20000 }); } catch (e) {}
+  }
+  throw new Error(why || "no connection");
+}
 async function autoUpdate() {
-  if (typeof fetch !== "function") return console.log("[update] Node is too old to auto-update, using the files on this laptop.");
   for (const f of ["game.html", "control.html"]) {
     try {
-      const r = await fetch(UPDATE_BASE + f + "?t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const txt = await r.text();
+      const txt = await download(UPDATE_BASE + f + "?t=" + Date.now());
       if (txt.length < 500 || !txt.includes("<html")) throw new Error("file looks wrong");
       fs.writeFileSync(path.join(__dirname, f), txt);
       console.log("[update] " + f + " is up to date");
