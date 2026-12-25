@@ -1,0 +1,8 @@
+{
+  "name": "last-one-standing-live",
+  "version": "1.0.0",
+  "description": "Connects YouTube live chat to the Last One Standing game",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "youtube-chat": "^2.2.0", "ws": "^8.18.0" }
+}
