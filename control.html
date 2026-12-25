@@ -53,6 +53,7 @@ ul{margin:6px 0 0;padding-left:18px}
 <div class="card">
   <h2>Sound</h2>
   <div class="grid"><button id="sound" class="alt">Sound</button><button id="music" class="alt">Music</button></div>
+  <div class="row"><button id="voice" class="alt">Play my voice clip now</button></div>
 </div>
 
 <div class="card">
@@ -97,6 +98,7 @@ function render(m){
   $('leaders').innerHTML=m.leaders.length?m.leaders.map(([n,w])=>`<li><b>${n}</b> ${w}</li>`).join(''):'<li class="muted">No wins yet</li>';
 }
 $('start').onclick=()=>cmd('start');
+$('voice').onclick=()=>cmd('voice');
 $('skip').onclick=()=>cmd('skip');
 $('boss').onclick=()=>cmd('boss');
 $('pause').onclick=()=>cmd('pause');

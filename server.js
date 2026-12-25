@@ -21,6 +21,18 @@ const CONTROL = path.join(__dirname, "control.html");
 const SCORES = path.join(__dirname, "scores.json");
 const server = http.createServer((req, res) => {
   if (req.url.startsWith("/favicon")) { res.writeHead(204); return res.end(); }
+  // Voice clips: put audio files in the "voice" folder next to this file.
+  if (req.url.startsWith("/voice")) {
+    const VDIR = path.join(__dirname, "voice"), TYPES = { ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".wav": "audio/wav", ".ogg": "audio/ogg", ".webm": "audio/webm" };
+    try { fs.mkdirSync(VDIR, { recursive: true }); } catch (e) {}
+    if (req.url.split("?")[0] === "/voice/list") {
+      let list = []; try { list = fs.readdirSync(VDIR).filter((f) => TYPES[path.extname(f).toLowerCase()]); } catch (e) {}
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(list));
+    }
+    const name = path.basename(decodeURIComponent(req.url.split("?")[0].slice(7))), type = TYPES[path.extname(name).toLowerCase()];
+    if (!type) { res.writeHead(404); return res.end(); }
+    return fs.readFile(path.join(VDIR, name), (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store" }); res.end(data); });
+  }
   const file = req.url.startsWith("/control") ? CONTROL : GAME;
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(500); return res.end(path.basename(file) + " is missing"); }
