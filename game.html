@@ -51,7 +51,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #2f7bff;outline-offse
 {
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const W=1080,H=1920,CX=540,CY=878,RMAX=470,RMIN=110,INK='#1b1b2f';
-const GOAL=10,MAXV=+(new URLSearchParams(location.search).get('max'))||40,LOBBY_T=30,WIN_T=8,SHRINK_T=75,MINP=50;
+const GOAL=10,MAXV=+(new URLSearchParams(location.search).get('max'))||40,LOBBY_T=18,WIN_T=6,SHRINK_T=75,MINP=50;
 const pick=a=>a[Math.random()*a.length|0],rand=(a,b)=>a+Math.random()*(b-a);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h%360};
@@ -222,6 +222,7 @@ function eliminate(b,now){
  if(b.hole){const c=cellAt(b.x,b.y);b.cell=c;b.hx=c?c.x:b.x;b.hy=c?c.y:b.y}
  else{const d=Math.hypot(b.x-CX,b.y-CY)||1,sp=Math.min(260,Math.hypot(b.vx,b.vy));b.fux=(b.x-CX)/d;b.fuy=(b.y-CY)/d;b.fsp=Math.max(70,sp*.35);b.frot=(Math.random()<.5?-1:1)*rand(2,4)}const left=S.balls.filter(x=>x.alive).length;b.place=left+1;
  const by=b.hit&&now-b.hit.t<2.5?b.hit.by:null;
+ if(!b.bot&&left>1){S.outMsg={name:b.name,t:2.6,n:(S.outMsg&&S.outMsg.t>0?S.outMsg.n+1:0)}}
  S.feed.unshift({text:b.eaten?b.eaten:b.blown?b.blown:b.hole?`${b.name} fell through a hole`:by?`${by} knocked out ${b.name}`:`${b.name} ${TH.fall}`,t:4,me:!b.bot});if(S.feed.length>2)S.feed.pop();
  if(b.eaten){b.spl=true}else if(b.blown){landFX(b,b.x,b.y);b.spl=true}else sfx('fall');S.shake=Math.max(S.shake,5);
  if(left===2){toast('FINAL TWO!','big');sfx('sting')}else if(left===3){toast('TOP 3!','big');sfx('sting')}else if(left===10){toast('TOP 10!','big');sfx('sting')}
@@ -839,6 +840,8 @@ function hud(now){
   ctx.fillStyle='#3a1a1a';rr(245+hb,256,540,34,12);ctx.fill();ctx.fillStyle=f<.5?'#ff3b3b':'#ff7a1a';if(f>0){rr(245+hb,256,Math.max(24,540*f),34,12);ctx.fill()}ctx.lineWidth=4;ctx.strokeStyle='#fff';rr(245+hb,256,540,34,12);ctx.stroke();
   lil(`${Math.max(0,B.hp)} / ${B.max}`,515,282,22,'#fff');lil('TYPE ANYTHING TO HIT THE BOSS!',515,320,24,'#ffd23f');lil(f<.5?'ANGRY!':'',140,318,22,'#ff3b3b')}
  else{const sub=S.phase==='lobby'||S.ft<8?"you'll drop in within a few seconds":"you'll drop in when the next round starts";card(40,240+bob,766,92,'#ffd23f',30,7);lil(cta,423,292+bob,fit(cta,720,42,24),INK);inter(sub,423,320+bob,22,'#5a4a00')}
+ {const O=S.outMsg;if(O&&O.t>0&&S.phase==='fight'){O.t-=1/30;const a=Math.min(1,O.t*2);ctx.globalAlpha=a;card(110,1318,860,108,'#ff3b3b',36,7);const tx=(O.n?O.name+' +'+O.n+' MORE':O.name)+' IS OUT!';lil(tx,540,1370,fit(tx,800,46,24),'#fff','center',8);inter('type again to play the next round',540,1408,24,'#fff');ctx.globalAlpha=1}
+  else if(S.phase==='lobby'||(S.phase==='fight'&&S.ft<8)){const pu=1+.05*Math.sin(now/160);ctx.save();ctx.translate(540,1372);ctx.scale(pu,pu);card(-400,-52,800,104,'#1b1b2f',36,7);lil('TYPE IN CHAT TO PLAY',0,14,fit('TYPE IN CHAT TO PLAY',600,52,28),'#ffd23f','center',8);for(const sx of[-350,350]){const dy=Math.sin(now/200)*6;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(sx-18,-8+dy);ctx.lineTo(sx+18,-8+dy);ctx.lineTo(sx,16+dy);ctx.closePath();ctx.fill()}ctx.restore()}}
  ctx.fillStyle=INK;ctx.fillRect(0,342,W,48);
  const lead=[...S.wins].sort((a,b)=>b[1]-a[1]).slice(0,3),tk=(lead.length?`RACE TO ${GOAL}: `+lead.map(([nm,w],i)=>`${i+1}. ${nm} ${w}`).join('   ')+'      ·      ':'')+`Round ${S.game} · last ball on the platform wins · grey players with antennas are bots · type again to find your player · ${MODE.id==='boss'?(S.bossV?S.bossV.name:'BOSS')+' BATTLE THIS ROUND!':'boss battle in '+(4-S.game%4)+(4-S.game%4===1?' round':' rounds')}`+`      ·      Season ${S.season}: first to ${GOAL} wins is the GRAND CHAMPION`+(S.hall.length?'      ·      Hall of fame: '+S.hall.slice(0,3).join(', '):'');
  ctx.font='800 30px Inter,sans-serif';const tw=ctx.measureText(tk).width;if(tw<W-40)inter(tk,540,377,30,'#fff');else{inter(tk,S.tickX,377,30,'#fff','left');if(S.tickX<-tw)S.tickX=W}
