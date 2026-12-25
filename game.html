@@ -181,7 +181,7 @@ function bossDown(){const B=S.boss;B.dead=true;B.ph='dead';B.t=0;S.shake=30;S.fl
  toast('BOSS DEFEATED!','big');const al=S.balls.filter(b=>b.alive),hum=al.filter(b=>!b.bot);
  setTimeout(()=>{if(S.phase!=='fight')return;S.phase='win';S.t=WIN_T+2;S.grand=null;S.bossWin=hum.length;S.winner=hum[0]||al[0]||null;
   for(const w of hum){S.champs.set(w.name,(S.champs.get(w.name)||0)+1);const n=(S.wins.get(w.name)||0)+1;S.wins.set(w.name,n);if(n>=GOAL&&!S.grand){S.grand=w.name;S.hall.unshift(`Season ${S.season}: ${w.name}`);S.t=WIN_T+5}}
-  toast(hum.length?`EVERY VIEWER STILL ALIVE GETS A WIN! (${hum.length})`:'The bots survived the boss...','big');burst(450);sfx('win')},1600)}
+  toast(hum.length?`EVERY VIEWER STILL ALIVE GETS A WIN! (${hum.length})`:'The bots survived the boss...','big');burst(160);sfx('win')},1600)}
 function chat(name,text){
  name=clean(name);if(!name||(S.banned&&S.banned.has(name)))return;log(name,text||'');const b=S.byName.get(name);
  const hum=S.balls.filter(x=>!x.bot).length,full=hum>=MAXV;
@@ -241,9 +241,9 @@ function hazards(dt){
      if(e<55&&(b.bot||S.fin!=null)&&(b.torT||0)<S.ft){b.torT=S.ft+1.2;const a=Math.atan2(b.y-CY,b.x-CX)+rand(-.6,.6),v=b.bot||S.sdOn?680:480;b.vx=Math.cos(a)*v;b.vy=Math.sin(a)*v;b.hit={by:'the TORNADO',t:S.ft};b.sq=1;S.stars.push({x:b.x,y:b.y,s:30,t:.5})}}
     if(!b.bot&&!S.sdOn&&e<230)dodgeF(b,ex/e*(S.fin!=null?300:500),ey/e*(S.fin!=null?300:500),dt)}}}
  // ---- LIGHTNING STORM
- if(MODE.id==='lightning'){S.zapT-=dt;if(S.zapT<=0&&AL.length>1){S.zapT=Math.max(.6,1.5-S.ft*.022);const k=S.ft>20?2:1;for(let i=0;i<k;i++){const tg=botPick();if(tg)S.zaps.push({x:tg.x+rand(-20,20),y:tg.y+rand(-20,20),t:1.3,T:1.3,R:78,st:0})}}
-  for(const z of S.zaps){if(z.t>0){z.t-=dt;if(z.t<=0){z.st=.35;S.flash=Math.max(S.flash,.7);S.shake=Math.max(S.shake,12);sfx('thunder');S.scorch.push({x:z.x,y:z.y,R:60,t:3});
-     for(let i=0;i<14;i++){const a=rand(0,6.28),v=rand(200,520);S.sparks.push({x:z.x,y:z.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-150,l:.5,c:pick(['#fff','#bfe9ff','#ffd23f'])})}
+ if(MODE.id==='lightning'){S.zapT-=dt;if(S.zapT<=0&&AL.length>1){S.zapT=Math.max(.6,1.5-S.ft*.022);const k=S.ft>20?2:1;for(let i=0;i<k&&S.zaps.filter(z=>z.t>0).length<3;i++){const tg=botPick();if(tg)S.zaps.push({x:tg.x+rand(-20,20),y:tg.y+rand(-20,20),t:1.3,T:1.3,R:78,st:0})}}
+  for(const z of S.zaps){if(z.t>0){z.t-=dt;if(z.t<=0){z.st=.35;S.flash=Math.max(S.flash,.45);S.shake=Math.max(S.shake,7);sfx('thunder');S.scorch.push({x:z.x,y:z.y,R:60,t:3});
+     for(let i=0;i<7;i++){const a=rand(0,6.28),v=rand(200,520);S.sparks.push({x:z.x,y:z.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-150,l:.5,c:pick(['#fff','#bfe9ff','#ffd23f'])})}
      for(const b of AL){const dx=b.x-z.x,dy=b.y-z.y,d=Math.hypot(dx,dy)||1;if(d<z.R*.55+b.r*.4){b.blown=`${b.name} got zapped by lightning!`;b.vx=dx/d*300;b.vy=-300;eliminate(b,S.ft);continue}if(d<z.R*1.9){const f=(b.bot?420:280)*(1-d/(z.R*1.9));b.vx+=dx/d*f;b.vy+=dy/d*f;b.hit={by:'the LIGHTNING',t:S.ft}}}}}
    else z.st-=dt}
   S.zaps=S.zaps.filter(z=>z.t>0||z.st>0);
@@ -817,7 +817,7 @@ function draw(now){
  if(S.koT>0){const k=S.koT/1.2,sc=1+k*.4;ctx.save();ctx.globalAlpha=Math.min(1,k*2);ctx.translate(540,470);ctx.scale(sc,sc);lil('K.O.!',0,0,110,'#ff3b3b','center',14);ctx.restore();ctx.globalAlpha=1}
  if(S.flash>0){ctx.fillStyle=`rgba(255,255,255,${S.flash*.35})`;ctx.fillRect(0,0,W,H)}
  hud(now);
- for(const c of S.confetti){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.r);ctx.fillStyle=c.c;ctx.fillRect(-8,-12,16,24);ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.strokeRect(-8,-12,16,24);ctx.restore()}
+ if(S.confetti.length){const m0=ctx.getTransform();ctx.lineWidth=3;ctx.strokeStyle=INK;for(const c of S.confetti){const co=Math.cos(c.r),si=Math.sin(c.r);ctx.setTransform(m0.a*co+m0.c*si,m0.b*co+m0.d*si,m0.c*co-m0.a*si,m0.d*co-m0.b*si,m0.a*c.x+m0.c*c.y+m0.e,m0.b*c.x+m0.d*c.y+m0.f);ctx.fillStyle=c.c;ctx.fillRect(-8,-12,16,24);ctx.strokeRect(-8,-12,16,24)}ctx.setTransform(m0)}
 }
 
 function scoreboard(now,y0){
