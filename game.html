@@ -966,9 +966,12 @@ $('mus').addEventListener('click',e=>{if(!AC)initAudio();unlockAudio();musicTogg
   // ---- voice clips from the "voice" folder: one plays at the start of every lobby ----
   let VL=[],vi=0,vPlaying=false,lastPh=S.phase;
   const loadV=()=>fetch('/voice/list').then(r=>r.json()).then(l=>{VL=Array.isArray(l)?l:[]}).catch(()=>{});loadV();setInterval(loadV,60000);
-  window.playVoice=(force)=>{if(vPlaying||!VL.length)return false;const f=VL[vi++%VL.length];const a=new Audio('/voice/'+encodeURIComponent(f));a.volume=1;vPlaying=true;
-   const g=MUS&&MUS.gain?MUS.gain.gain:null,old=g?g.value:0;try{if(g&&AC)g.setTargetAtTime(old*.2,AC.currentTime,.15)}catch(e){}
-   const done=()=>{vPlaying=false;try{if(g&&AC)g.setTargetAtTime(old,AC.currentTime,.4)}catch(e){}};a.onended=done;a.onerror=done;a.play().catch(done);return true};
+  const VB=new Map();let VOUT=null;
+  const vOut=()=>{if(!VOUT){const g=AC.createGain();g.gain.value=2.2;const c=AC.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=8;c.attack.value=.003;c.release.value=.15;g.connect(c);c.connect(AC.destination);VOUT=g}return VOUT};
+  const getBuf=f=>VB.has(f)?Promise.resolve(VB.get(f)):fetch('/voice/'+encodeURIComponent(f)).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{VB.set(f,buf);return buf});
+  window.playVoice=(force)=>{if(vPlaying||!VL.length)return false;try{if(!AC)initAudio();AC.resume()}catch(e){}const f=VL[vi++%VL.length];vPlaying=true;
+   const g=MUS&&MUS.gain?MUS.gain.gain:null,old=g?g.value:0,done=()=>{vPlaying=false;try{if(g&&AC)g.setTargetAtTime(old,AC.currentTime,.4)}catch(e){}};
+   getBuf(f).then(buf=>{try{if(g)g.setTargetAtTime(old*.15,AC.currentTime,.12)}catch(e){}const src=AC.createBufferSource();src.buffer=buf;src.connect(vOut());src.onended=done;src.start()}).catch(done);return true};
   setInterval(()=>{if(S.phase!==lastPh){if(S.phase==='lobby')setTimeout(()=>playVoice(),1200);lastPh=S.phase}},250);
   const onCmd=m=>{switch(m.cmd){
    case 'start':if(S.phase==='lobby'||S.phase==='win')S.t=0;break;
