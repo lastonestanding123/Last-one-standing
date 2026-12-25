@@ -1,0 +1,105 @@
+LAST ONE STANDING - YOUTUBE LIVE TEST
+=====================================
+
+What this does: your YouTube chat goes into the game. Anyone who types in chat
+drops into the arena with their name, a few seconds later.
+
+You need: a laptop or PC (Windows or Mac), about 30-45 minutes the first time.
+
+
+STEP 1 - Install two free programs (one time)
+---------------------------------------------
+1. Node.js: go to nodejs.org, download the "LTS" version, install it with the defaults.
+2. OBS Studio: go to obsproject.com, download it, install it.
+
+
+STEP 2 - Test the game without YouTube (2 minutes)
+--------------------------------------------------
+1. Unzip this folder somewhere easy, like your Desktop.
+2. Double-click "START (Windows).bat"  (on Mac: right-click "START (Mac).command" > Open).
+   The first time, it installs for about a minute.
+3. When it asks for your link, type:  fake   and press Enter.
+4. Open your web browser and go to:  http://localhost:8787
+5. You should see fake viewers dropping in every few seconds.
+   If you do, the game side works. Close the black window to stop it.
+
+
+STEP 3 - Set up OBS for vertical video (one time)
+-------------------------------------------------
+1. Open OBS. If a setup wizard pops up, you can cancel it.
+2. Settings > Video:
+     Base (Canvas) Resolution:   1080x1920   (type it in)
+     Output (Scaled) Resolution: 1080x1920
+     Common FPS: 30
+   Press OK.
+3. In the "Sources" box at the bottom, press + > Browser.
+     URL:    http://localhost:8787/?stream=1
+     Width:  1080
+     Height: 1920
+     Tick "Control audio via OBS"
+   Press OK. (It shows a "can't connect" page until the connector is running. That's normal.)
+
+
+STEP 4 - Start a test live stream on YouTube
+--------------------------------------------
+1. On your laptop, go to studio.youtube.com > Create (top right) > Go live > Stream.
+   (The very first time, YouTube can take up to 24 hours to turn on live streaming.)
+2. Set the stream to UNLISTED (not Private - the connector can't read a private chat).
+3. In stream settings, set Stream latency to "Ultra low-latency".
+4. Copy the "Stream key".
+5. In OBS: Settings > Stream > Service: YouTube - RTMPS > paste the Stream key > OK.
+   (Or press "Connect Account" and sign in instead.)
+6. In OBS press "Start Streaming". After a few seconds, YouTube Studio shows your preview.
+7. Copy your stream link: in YouTube Studio press the Share arrow and copy the link.
+   It looks like https://youtube.com/live/XXXXXXXXXXX or https://www.youtube.com/watch?v=XXXXXXXXXXX
+
+
+STEP 5 - Connect the chat
+-------------------------
+1. Double-click the START file again.
+2. Paste your stream link and press Enter.
+3. It should say "Connected to YouTube chat".
+4. In OBS, right-click the Browser source > Refresh (or just wait a few seconds).
+
+
+STEP 6 - The real test
+----------------------
+1. On your phone, open the stream link.
+2. Type "hi" in the chat.
+3. Within a few seconds you should see your name banner, a big drop-in and your character
+   with a gold arrow over it. Your message also shows in the black connector window.
+
+If that works: the whole thing works. You can end the stream in OBS.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+- "Could not find a live chat yet": the stream isn't live yet, or it's set to Private.
+  Make sure OBS says it's streaming and the stream is Unlisted or Public. It retries by itself.
+- Nothing shows in OBS: check the Browser source URL is exactly http://localhost:8787/?stream=1
+  and that the black connector window is still open.
+- No sound on the stream: make sure "Control audio via OBS" is ticked and the Browser source
+  is not muted in the Audio Mixer.
+- Laptop struggling: in OBS Settings > Output, lower the Video Bitrate to 4000,
+  or change the Output (Scaled) Resolution to 720x1280.
+- Your name shows as your YouTube channel name. That's normal.
+
+Note: this test uses an unofficial chat reader (no Google account setup needed).
+If it ever stops working after a YouTube update, we can switch to YouTube's official chat API.
+
+
+HOST CONTROLS ON YOUR PHONE
+---------------------------
+While the black window is running, it shows a line like:
+   HOST CONTROLS on your phone (same Wi-Fi):  http://192.168.x.x:8787/control
+1. Make sure your phone is on the same Wi-Fi as the laptop.
+2. Type that exact address into your phone's browser.
+3. The first time, Windows may ask if Node.js can use the network: tick "Private networks" and press Allow.
+   (If you pressed Cancel by mistake: Windows Security > Firewall > Allow an app > tick Node.js for Private.)
+
+From that page you can: start or skip rounds, pick the next battle, force a boss, pause,
+turn sound and music on or off, join as any name, and remove a player with a bad name
+(they also get blocked from rejoining). Only you see that page.
+
+The Race to 10 scoreboard and removed players are now saved in scores.json in this folder,
+so refreshing OBS or restarting the laptop doesn't wipe anyone's wins.
