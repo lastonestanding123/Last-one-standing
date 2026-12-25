@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host controls</title>
+<style>
+:root{--ink:#1b1b2f;--y:#ffd23f;--p:#ff4f8b;--bg:#fff6dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+main{max-width:520px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0 12px}
+.card{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:3px 3px 0 var(--ink)}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px;color:#555}
+.stat{font-size:18px;font-weight:700}
+.muted{color:#666;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:700 16px system-ui,sans-serif;padding:14px 10px;border-radius:12px;border:3px solid var(--ink);background:var(--y);color:var(--ink);cursor:pointer;min-height:52px}
+button.alt{background:#fff}
+button.pink{background:var(--p);color:#fff}
+button.on{background:#2b9348;color:#fff}
+button:active{transform:translateY(2px)}
+select,input{font:600 16px system-ui,sans-serif;padding:12px;border-radius:12px;border:3px solid var(--ink);width:100%;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1}
+#dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c00;margin-right:6px;vertical-align:middle}
+#dot.ok{background:#2b9348}
+ul{margin:6px 0 0;padding-left:18px}
+.danger{background:#fff;color:#b00020;border-color:#b00020}
+</style>
+</head>
+<body>
+<main>
+<h1>Host controls</h1>
+
+<div class="card">
+  <h2><span id="dot"></span><span id="conn">Connecting...</span></h2>
+  <div class="stat" id="st1">-</div>
+  <div class="muted" id="st2">-</div>
+</div>
+
+<div class="card">
+  <h2>Round</h2>
+  <div class="grid">
+    <button id="start">Start round now</button>
+    <button id="skip" class="alt">Skip to next round</button>
+    <button id="boss" class="alt">Boss next round</button>
+    <button id="pause" class="pink">Pause</button>
+  </div>
+  <div class="row"><select id="pick" aria-label="Choose a battle"></select></div>
+  <div class="row"><button id="play">Play this battle now</button></div>
+</div>
+
+<div class="card">
+  <h2>Sound</h2>
+  <div class="grid"><button id="sound" class="alt">Sound</button><button id="music" class="alt">Music</button></div>
+</div>
+
+<div class="card">
+  <h2>Players</h2>
+  <div class="row"><input id="jname" placeholder="Name to join as" aria-label="Name to join as"><button id="join" style="flex:0 0 auto">Join</button></div>
+  <div class="muted" style="margin-top:10px">Viewers in the game:</div>
+  <div class="row"><select id="kname" aria-label="Choose a viewer"></select><button id="kick" class="danger" style="flex:0 0 auto">Remove</button></div>
+  <div class="muted" id="banned" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+  <h2>Race to 10</h2>
+  <ul id="leaders"><li class="muted">No wins yet</li></ul>
+  <div class="row"><button id="reset" class="danger">Reset scoreboard</button></div>
+</div>
+
+<p class="muted">Only you see this page. Viewers only see the game. Keep the black connector window open on the laptop.</p>
+</main>
+<script>
+let ws, st={}, picked=false;
+const $=id=>document.getElementById(id);
+const cmd=(c,extra)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(Object.assign({type:'cmd',cmd:c},extra||{})))};
+function connect(){
+  ws=new WebSocket(`ws://${location.host}`);
+  ws.onopen=()=>{ws.send(JSON.stringify({type:'hello',role:'control'}));$('dot').className='ok';$('conn').textContent='Connected to the game'};
+  ws.onclose=()=>{$('dot').className='';$('conn').textContent='Not connected. Is the black window open?';setTimeout(connect,2000)};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state')render(m);if(m.type==='nogame'){$('conn').textContent='Connected, but the game is not open. Refresh the Browser source in OBS.'}};
+}
+function render(m){
+  st=m;
+  const ph=m.paused?'PAUSED':m.phase==='lobby'?`Lobby · starts in ${m.timeLeft}s`:m.phase==='fight'?'Battle in progress':'Winner screen';
+  $('st1').textContent=`Round ${m.round} · ${m.mode}`;
+  $('st2').textContent=`${ph} · ${m.arena} · ${m.shape} · ${m.alive} alive of ${m.players}`;
+  $('pause').textContent=m.paused?'Resume':'Pause';
+  $('sound').textContent='Sound: '+(m.sound?'on':'off');$('sound').className=m.sound?'on':'alt';
+  $('music').textContent='Music: '+(m.music?'on':'off');$('music').className=m.music?'on':'alt';
+  if(!picked&&m.tests){$('pick').innerHTML=m.tests.map((t,i)=>`<option value="${i}">${t}</option>`).join('');picked=true}
+  const cur=$('kname').value;
+  $('kname').innerHTML=m.viewers.length?m.viewers.map(v=>`<option value="${v.name.replace(/"/g,'')}">${v.name}${v.alive?'':' (out)'}</option>`).join(''):'<option value="">No viewers yet</option>';
+  if(cur)$('kname').value=cur;
+  $('banned').textContent=m.banned.length?'Removed: '+m.banned.join(', '):'';
+  $('leaders').innerHTML=m.leaders.length?m.leaders.map(([n,w])=>`<li><b>${n}</b> ${w}</li>`).join(''):'<li class="muted">No wins yet</li>';
+}
+$('start').onclick=()=>cmd('start');
+$('skip').onclick=()=>cmd('skip');
+$('boss').onclick=()=>cmd('boss');
+$('pause').onclick=()=>cmd('pause');
+$('play').onclick=()=>cmd('play',{i:+$('pick').value});
+$('sound').onclick=()=>cmd('sound');
+$('music').onclick=()=>cmd('music');
+$('join').onclick=()=>{const n=$('jname').value.trim();if(n)cmd('join',{name:n})};
+$('kick').onclick=()=>{const n=$('kname').value;if(n&&confirm(`Remove ${n} and block them from rejoining?`))cmd('kick',{name:n})};
+$('reset').onclick=()=>{if(confirm('Reset everyone\'s wins back to 0?'))cmd('resetScores')};
+connect();
+</script>
+</body>
+</html>
