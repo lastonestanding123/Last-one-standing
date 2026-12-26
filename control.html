@@ -44,6 +44,7 @@ ul{margin:6px 0 0;padding-left:18px}
     <button id="start">Start round now</button>
     <button id="skip" class="alt">Skip to next round</button>
     <button id="boss" class="alt">Boss next round</button>
+    <button id="mega" class="alt">Mega boss next round</button>
     <button id="pause" class="pink">Pause</button>
   </div>
   <div class="row"><select id="pick" aria-label="Choose a battle"></select></div>
@@ -101,6 +102,7 @@ $('start').onclick=()=>cmd('start');
 $('voice').onclick=()=>cmd('voice');
 $('skip').onclick=()=>cmd('skip');
 $('boss').onclick=()=>cmd('boss');
+$('mega').onclick=()=>cmd('mega');
 $('pause').onclick=()=>cmd('pause');
 $('play').onclick=()=>cmd('play',{i:+$('pick').value});
 $('sound').onclick=()=>cmd('sound');
