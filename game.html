@@ -149,25 +149,49 @@ function mBoss(i,t,fin,spb){const s16=i%16,bar=Math.floor(i/16)%4;
  if(s16%4===0){const rf=[0,1,0,-1],n=r+12+rf[s16/4];mNote('square',NF(n),t,spb*3.5,fin?.04:.03)}
  // screech stinger at the end of each phrase
  if(bar===3&&s16===12){const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(NF(r+48),t);o.frequency.exponentialRampToValueAtTime(NF(r+30),t+spb*4);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.025,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+spb*4);o.connect(g);g.connect(MUS.gain);o.start(t);o.stop(t+spb*4+.05)}}
-// Songs: a different tune each round (chords, rhythm, lead sound and speed all change). Boss rounds keep the boss theme.
+// Songs: seven different styles, a new one each round. Boss rounds keep the boss theme.
+const mKick=(t,v,f0,f1,d)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f0||150,t);o.frequency.exponentialRampToValueAtTime(f1||45,t+(d||.12));g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+(d||.12)+.05);o.connect(g);g.connect(MUS.gain);o.start(t);o.stop(t+(d||.12)+.08)};
+const mSub=(f,t,dur,v,glide)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f*(glide?1.5:1),t);if(glide)o.frequency.exponentialRampToValueAtTime(f,t+.08);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(MUS.gain);o.start(t);o.stop(t+dur+.02)};
+const mReese=(f,t,dur,v)=>{const fl=AC.createBiquadFilter(),g=AC.createGain();fl.type='lowpass';fl.frequency.setValueAtTime(420,t);fl.frequency.linearRampToValueAtTime(900,t+dur*.5);fl.frequency.linearRampToValueAtTime(380,t+dur);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+dur*.85);g.gain.exponentialRampToValueAtTime(.0001,t+dur);fl.connect(g);g.connect(MUS.gain);for(const d of[-18,18]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;o.connect(fl);o.start(t);o.stop(t+dur+.02)}};
+const mKeys=(fs,t,dur,v)=>{for(const f of fs){mNote('sine',f,t,dur,v);mNote('triangle',f*2,t,dur*.6,v*.35)}};
+const mPluck=(f,t,v)=>{mNote('triangle',f,t,.18,v);mNote('square',f*2,t,.06,v*.3)};
+const mPump=(fs,t,spb,v)=>{const g=AC.createGain(),fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=2200;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+spb*1.5);g.gain.linearRampToValueAtTime(.0001,t+spb*3.8);fl.connect(g);g.connect(MUS.gain);for(const f of fs)for(const d of[-10,10]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;o.connect(fl);o.start(t);o.stop(t+spb*4)}};
+const MEL={chip:[0,2,4,7,4,2,0,-1,0,4,7,9,7,4,2,4],trap:[12,null,null,10,null,7,null,null,12,null,15,null,10,null,null,null],edm:[7,null,7,9,null,7,4,null,7,null,12,null,9,7,4,null],dembow:[0,null,3,null,5,3,null,0,null,7,null,5,3,null,0,null],lofi:[null,null,4,null,7,null,null,null,null,11,null,9,null,null,7,null]};
+const deg=(ch,n)=>n==null?null:ch[0]+[0,2,4,5,7,9,11][((n%7)+7)%7]+12*Math.floor(n/7);
 const SONGS=[
- {name:'bounce',key:0,prog:PROG,arp:[0,1,2,1,2,1,0,1],lead:'square',kick:[0,4,8,12],snare:[4,12],bass:[0,4,8,12,3,7,11,15],bpm:0},
- {name:'drive',key:-3,prog:{lobby:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],fight:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],final:[[57,60,64],[55,58,62],[53,57,60],[52,56,59]]},arp:[0,2,1,2,0,2,1,2],lead:'sawtooth',kick:[0,3,8,11],snare:[4,12],bass:[0,2,3,6,8,10,11,14],bpm:6},
- {name:'funk',key:2,prog:{lobby:[[50,53,57],[55,59,62],[50,53,57],[52,55,59]],fight:[[50,53,57],[55,59,62],[52,55,59],[57,60,64]],final:[[50,53,57],[48,52,55],[46,50,53],[45,49,52]]},arp:[0,0,2,1,0,2,1,2],lead:'square',kick:[0,6,10],snare:[4,12],bass:[0,3,6,7,10,14],bpm:-4},
- {name:'chip',key:5,prog:{lobby:[[48,52,55],[52,55,59],[53,57,60],[55,59,62]],fight:[[48,52,55],[52,55,59],[53,57,60],[55,59,62]],final:[[53,57,60],[55,59,62],[52,55,59],[57,60,64]]},arp:[0,1,2,0,1,2,0,2],lead:'square',kick:[0,4,8,12],snare:[4,12],bass:[0,2,4,6,8,10,12,14],bpm:14,fast:1},
- {name:'island',key:-5,prog:{lobby:[[48,52,55],[53,57,60],[55,59,62],[53,57,60]],fight:[[48,52,55],[53,57,60],[55,59,62],[53,57,60]],final:[[57,60,64],[53,57,60],[55,59,62],[48,52,55]]},arp:[0,2,1,2,2,1,0,1],lead:'triangle',kick:[0,7,8],snare:[4,12],bass:[0,3,8,11],bpm:-8},
- {name:'synthwave',key:-1,prog:{lobby:[[45,48,52],[41,45,48],[48,52,55],[43,47,50]],fight:[[45,48,52],[41,45,48],[48,52,55],[43,47,50]],final:[[45,48,52],[43,46,50],[41,45,48],[40,44,47]]},arp:[0,1,2,1,0,1,2,1],lead:'sawtooth',kick:[0,4,8,12],snare:[4,12],bass:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],bpm:2,soft:1}];
-function mStep(i,t,mode,spb){if(mode==='boss'||mode==='bossF')return mBoss(i,t,mode==='bossF',spb);const SG=SONGS[(S.songI||0)%SONGS.length],K=SG.key,s16=i%16,bar=Math.floor(i/16)%4,ch=SG.prog[mode][bar].map(n=>n+K),busy=mode!=='lobby';
- if(busy&&SG.kick.includes(s16)){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(MUS.gain);o.start(t);o.stop(t+.18)}
- if(busy&&SG.snare.includes(s16))mNoise(t,.12,.16,1500,'bandpass');
- if(busy?s16%2===1:s16%4===2)mNoise(t,.04,mode==='final'?.09:.06,7000);
- if(busy?SG.bass.includes(s16):s16%4===0)mNote(SG.soft?'sawtooth':'triangle',NF(ch[0]-12),t,spb*(SG.soft?.9:2.5),busy?(SG.soft?.07:.16):.12);
- if(SG.fast?true:s16%2===0){const st=SG.fast?s16:s16/2,n=ch[SG.arp[st%8]]+(mode==='lobby'?12:24);mNote(SG.lead,NF(n),t,spb*(SG.fast?.9:1.6),(mode==='final'?.035:.028)*(SG.lead==='sawtooth'?.7:SG.lead==='triangle'?1.6:1))}
- if(s16===0)ch.forEach(n=>mNote('sawtooth',NF(n+12),t,spb*15,SG.soft?.022:.014));
- if(mode==='final'&&s16%8===6)mNote('square',NF(ch[2]+24),t,spb,.03)}
-function mSchedule(){const mode=mMode(),SG=SONGS[(S.songI||0)%SONGS.length],base=mode==='bossF'?150:mode==='boss'?132:mode==='final'?146:mode==='fight'?128:100,bpm=mode.startsWith('boss')?base:base+SG.bpm,spb=60/bpm/4;
+ {name:'bounce',bpm:{lobby:100,fight:128,final:146},step(i,t,mode,spb){const s16=i%16,bar=Math.floor(i/16)%4,ch=PROG[mode][bar],busy=mode!=='lobby';
+  if(busy&&s16%4===0)mKick(t,.35);if(busy&&(s16===4||s16===12))mNoise(t,.12,.16,1500,'bandpass');if(busy?s16%2===1:s16%4===2)mNoise(t,.04,mode==='final'?.09:.06,7000);
+  if(s16%4===0||(busy&&s16%4===3))mNote('triangle',NF(ch[0]-12),t,spb*2.5,busy?.16:.12);
+  if(s16%2===0){const arp=[0,1,2,1,2,1,0,1];mNote('square',NF(ch[arp[(s16/2)%8]]+(busy?24:12)),t,spb*1.6,mode==='final'?.035:.028)}
+  if(s16===0)ch.forEach(n=>mNote('sawtooth',NF(n+12),t,spb*15,.014))}},
+ {name:'trap',bpm:{lobby:70,fight:76,final:84},step(i,t,mode,spb){const s16=i%16,bar=Math.floor(i/16)%4,ch=[[45,48,52],[41,45,48],[43,46,50],[40,43,47]][bar],busy=mode!=='lobby';
+  if(s16===0||s16===10||(busy&&s16===7))mSub(NF(ch[0]-12),t,spb*(s16===0?6:3),.5,true);if(s16===0||s16===10)mKick(t,.3,120,40,.09);
+  if(s16===8)mNoise(t,.2,.22,1800,'bandpass');
+  const roll=mode==='final'?[12,13,14,15]:[14,15];if(s16%2===0||(busy&&roll.includes(s16))){mNoise(t,.03,.07,8000);if(busy&&roll.includes(s16))mNoise(t+spb/2,.03,.06,8000)}
+  const m=MEL.trap[s16];if(m!=null)mNote('triangle',NF(ch[0]+m+12),t,spb*2,.05);if(s16===0)mPad(ch.map(n=>NF(n+12)),t,spb*16,.03,700)}},
+ {name:'dnb',bpm:{lobby:150,fight:172,final:176},step(i,t,mode,spb){const s16=i%16,bar=Math.floor(i/16)%4,ch=[[50,53,57],[46,50,53],[48,51,55],[45,48,52]][bar],busy=mode!=='lobby';
+  if(s16===0||s16===10)mKick(t,.38,160,45,.1);if(s16===4||s16===12){mNoise(t,.14,.2,2200,'bandpass');mNote('triangle',220,t,.06,.06)}
+  if(busy||s16%2===0)mNoise(t,.025,.05,9000);if(s16===0||s16===8)mReese(NF(ch[0]-24),t,spb*(s16===0?7:7.5),.075);
+  if(busy&&(s16===2||s16===11))mKeys(ch.map(n=>NF(n+12)),t,spb*1.2,.03);if(s16===14&&bar===3)mNoise(t,spb*2,.12,600,'lowpass')}},
+ {name:'chip',bpm:{lobby:120,fight:150,final:160},step(i,t,mode,spb){const s16=i%16,bar=Math.floor(i/16)%4,ch=[[48,52,55],[53,57,60],[55,59,62],[48,52,55]][bar],busy=mode!=='lobby';
+  if(busy&&(s16%4===0))mNoise(t,.05,.18,200,'lowpass');if(busy&&(s16%8===4))mNoise(t,.08,.14,3000,'highpass');
+  mNote('square',NF(ch[s16%3]+24),t,spb*.5,.026);if(s16%2===0)mNote('triangle',NF(ch[0]-12+(s16%4?7:0)),t,spb*1.5,.2);
+  const m=deg(ch,MEL.chip[s16]);if(busy&&m!=null)mNote('square',NF(m+24),t,spb*.9,.055)}},
+ {name:'lofi',bpm:{lobby:80,fight:90,final:100},swing:.3,step(i,t,mode,spb){const s16=i%16,bar=Math.floor(i/16)%4,ch=[[50,53,57,60],[55,59,62,65],[48,52,55,59],[45,48,52,55]][bar],busy=mode!=='lobby';
+  if(s16===0||s16===7||(busy&&s16===10))mKick(t,.28,110,40,.14);if(s16===4||s16===12)mNoise(t,.08,.1,2500,'bandpass');if(s16%2===0)mNoise(t,.02,.035,6000);
+  if(s16===0||s16===8)mKeys(ch.map(n=>NF(n+12)),t,spb*7,.022);if(s16===0||s16===6||s16===10)mSub(NF(ch[0]-12),t,spb*3,.22);
+  const m=MEL.lofi[s16];if(busy&&m!=null)mNote('sine',NF(ch[0]+m+24),t,spb*3,.05);if(s16%4===1)mNoise(t,.01,.012,3000)}},
+ {name:'edm',bpm:{lobby:120,fight:128,final:132},step(i,t,mode,spb){const s16=i%16,bar=Math.floor(i/16)%4,ch=[[45,48,52],[41,45,48],[48,52,55],[43,47,50]][bar],busy=mode!=='lobby';
+  if(s16%4===0)mKick(t,.42,140,42,.11);if(s16%4===2)mNoise(t,.09,busy?.11:.06,9000);if(busy&&(s16===4||s16===12))mNoise(t,.15,.14,1800,'bandpass');
+  if(s16%4===0)mPump(ch.map(n=>NF(n+12)),t,spb,busy?.05:.035);if(s16%2===1)mNote('sawtooth',NF(ch[0]-12),t,spb*.8,.06);
+  const m=deg(ch,MEL.edm[s16]);if(busy&&m!=null)mNote('square',NF(m+24),t,spb*1.2,.035)}},
+ {name:'dembow',bpm:{lobby:88,fight:96,final:102},step(i,t,mode,spb){const s16=i%16,bar=Math.floor(i/16)%4,ch=[[50,53,57],[46,50,53],[48,52,55],[45,49,52]][bar],busy=mode!=='lobby';
+  if(s16===0||s16===8||(busy&&(s16===4||s16===12)))mKick(t,.36,130,45,.1);if(s16===3||s16===6||s16===11||s16===14)mNoise(t,.07,.16,2600,'bandpass');if(s16%2===0)mNoise(t,.02,.05,8000);
+  if(s16===0||s16===3||s16===8||s16===11)mSub(NF(ch[0]-12),t,spb*2,.3);const m=deg(ch,MEL.dembow[s16]);if(m!=null)mPluck(NF(m+24),t,busy?.06:.045)}}];
+function mStep(i,t,mode,spb){if(mode==='boss'||mode==='bossF')return mBoss(i,t,mode==='bossF',spb);const SG=SONGS[(S.songI||0)%SONGS.length];SG.step(i,t,mode,spb);if(mode==='final'&&i%16===15)mNoise(t,.05,.06,5000)}
+function mSchedule(){const mode=mMode(),SG=SONGS[(S.songI||0)%SONGS.length],bpm=mode==='bossF'?150:mode==='boss'?132:(SG.bpm[mode]||120),spb=60/bpm/4;
  if(MUS.next<AC.currentTime)MUS.next=AC.currentTime+.05;
- while(MUS.next<AC.currentTime+.15){mStep(MUS.step,MUS.next,mode,spb);MUS.next+=spb;MUS.step=(MUS.step+1)%64}}
+ while(MUS.next<AC.currentTime+.15){const sw=SG.swing&&MUS.step%2===1&&!mode.startsWith('boss')?spb*SG.swing:0;mStep(MUS.step,MUS.next+sw,mode,spb);MUS.next+=spb;MUS.step=(MUS.step+1)%64}}
 function musicToggle(on){if(!AC)initAudio();AC.resume();if(!MUS.gain){MUS.gain=AC.createGain();MUS.gain.gain.value=.55;MUS.gain.connect(AC.destination)}
  MUS.on=on;if(on&&!MUS.timer){MUS.next=AC.currentTime+.05;MUS.timer=setInterval(mSchedule,25)}else if(!on&&MUS.timer){clearInterval(MUS.timer);MUS.timer=null}}
 
