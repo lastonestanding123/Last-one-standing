@@ -992,11 +992,11 @@ $('mus').addEventListener('click',e=>{if(!AC)initAudio();unlockAudio();musicTogg
   const carry=()=>{const hum=S.balls.filter(b=>!b.bot).map(b=>[b.name,b.sim]);newLobby();for(const [n,sim] of hum)if(!S.byName.has(n)){join(n,false);const b=S.byName.get(n);if(b){b.sim=sim;b.drop=0;b.label=2;b.arrow=2;b.spot=0}}S.jb={list:[],t:0}};
   // ---- voice clips from the "voice" folder: one plays at the start of every lobby ----
   let VL=[],vi=0,vPlaying=false,lastPh=S.phase;
-  let VA=[],vai=0,VW=[],vwi=0;const loadV=()=>fetch('/voice/list').then(r=>r.json()).then(l=>{l=Array.isArray(l)?l:[];VA=l.filter(f=>/^after/i.test(f));VW=l.filter(f=>/^win/i.test(f));VL=l.filter(f=>!/^(after|win)/i.test(f))}).catch(()=>{});loadV();setInterval(loadV,60000);
+  let VA=[],vai=0,VW=[],vwi=0,VS=[],vsi=0,wn=0;const loadV=()=>fetch('/voice/list').then(r=>r.json()).then(l=>{l=Array.isArray(l)?l:[];VA=l.filter(f=>/^after/i.test(f));VW=l.filter(f=>/^win/i.test(f));VS=l.filter(f=>/^sub/i.test(f));VL=l.filter(f=>!/^(after|win|sub)/i.test(f))}).catch(()=>{});loadV();setInterval(loadV,60000);
   const VB=new Map();let VOUT=null;
   const vOut=()=>{if(!VOUT){const g=AC.createGain();g.gain.value=1.4;const c=AC.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=8;c.attack.value=.003;c.release.value=.15;g.connect(c);c.connect(AC.destination);VOUT=g}return VOUT};
   const getBuf=f=>VB.has(f)?Promise.resolve(VB.get(f)):fetch('/voice/'+encodeURIComponent(f)).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{VB.set(f,buf);return buf});
-  window.playWinVoice=()=>{if(vPlaying||!VW.length)return;try{if(!AC)initAudio();AC.resume()}catch(e){}const f=VW[vwi++%VW.length];vPlaying=true;const g=MUS&&MUS.gain?MUS.gain.gain:null,old=g?g.value:0,done=()=>{vPlaying=false;try{if(g&&AC)g.setTargetAtTime(old,AC.currentTime,.4)}catch(e){}};
+  window.playWinVoice=()=>{wn++;const useSub=VS.length&&wn%3===0;if(vPlaying||(!VW.length&&!useSub))return;try{if(!AC)initAudio();AC.resume()}catch(e){}const f=useSub?VS[vsi++%VS.length]:VW[vwi++%VW.length];vPlaying=true;const g=MUS&&MUS.gain?MUS.gain.gain:null,old=g?g.value:0,done=()=>{vPlaying=false;try{if(g&&AC)g.setTargetAtTime(old,AC.currentTime,.4)}catch(e){}};
    getBuf(f).then(buf=>{try{if(g)g.setTargetAtTime(old*.15,AC.currentTime,.12)}catch(e){}const src=AC.createBufferSource();src.buffer=buf;src.connect(vOut());src.onended=done;src.start()}).catch(done)};
   window.playVoice=(force)=>{if(vPlaying||!VL.length)return false;try{if(!AC)initAudio();AC.resume()}catch(e){}const f=VL[vi++%VL.length];vPlaying=true;
    const g=MUS&&MUS.gain?MUS.gain.gain:null,old=g?g.value:0,done=()=>{vPlaying=false;try{if(g&&AC)g.setTargetAtTime(old,AC.currentTime,.4)}catch(e){}};
