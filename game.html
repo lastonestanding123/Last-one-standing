@@ -1001,7 +1001,7 @@ $('mus').addEventListener('click',e=>{if(!AC)initAudio();unlockAudio();musicTogg
   window.playVoice=(force)=>{if(vPlaying||!VL.length)return false;try{if(!AC)initAudio();AC.resume()}catch(e){}const f=VL[vi++%VL.length];vPlaying=true;
    const g=MUS&&MUS.gain?MUS.gain.gain:null,old=g?g.value:0,done=()=>{vPlaying=false;try{if(g&&AC)g.setTargetAtTime(old,AC.currentTime,.4)}catch(e){}};
    const play=(name,next)=>getBuf(name).then(buf=>{try{if(g)g.setTargetAtTime(old*.15,AC.currentTime,.12)}catch(e){}const src=AC.createBufferSource();src.buffer=buf;src.connect(vOut());src.onended=next;src.start()}).catch(done);
-   play(f,()=>{if(VA.length){const a=VA[vai++%VA.length];setTimeout(()=>play(a,done),350)}else done()});return true};
+   window.__vlc=(window.__vlc||0)+1;play(f,()=>{if(VA.length&&window.__vlc%3===1){const a=VA[vai++%VA.length];setTimeout(()=>play(a,done),350)}else done()});return true};
   setInterval(()=>{if(S.phase!==lastPh){if(S.phase==='lobby'){let tries=0;const tryV=()=>{if(S.phase!=='lobby')return;if(playVoice()===false&&vPlaying&&tries++<12)setTimeout(tryV,300)};setTimeout(tryV,1200)}else if(S.phase==='win')setTimeout(()=>window.playWinVoice&&playWinVoice(),900);lastPh=S.phase}},250);
   const onCmd=m=>{switch(m.cmd){
    case 'start':if(S.phase==='lobby'||S.phase==='win')S.t=0;break;
