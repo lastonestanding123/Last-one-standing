@@ -51,7 +51,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #2f7bff;outline-offse
 {
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const W=1080,H=1920,CX=540,CY=878,RMAX=470,RMIN=110,INK='#1b1b2f';
-const GOAL=10,MAXV=+(new URLSearchParams(location.search).get('max'))||40,LOBBY_T=12,LATE_T=20,WIN_T=6,SHRINK_T=50,MINP=50;
+const GOAL=5,MAXV=+(new URLSearchParams(location.search).get('max'))||40,LOBBY_T=12,LATE_T=20,WIN_T=6,SHRINK_T=50,MINP=50;
 const pick=a=>a[Math.random()*a.length|0],rand=(a,b)=>a+Math.random()*(b-a);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h%360};
@@ -170,6 +170,7 @@ function join(name,bot){
  const sp0=randIn(.75);if(MODE.id==='volcano'){const d=Math.hypot(sp0.x-CX,sp0.y-CY);if(d<150){const a=Math.atan2(sp0.y-CY,sp0.x-CX)||rand(0,6.28);sp0.x=CX+Math.cos(a)*rand(150,300);sp0.y=CY+Math.sin(a)*rand(150,300)}}
  const b={name,bot,h:bot?hue(name):(S.hIdx=(S.hIdx||0)+1,(S.hIdx*137.508+20)%360),num:S.balls.length+1,x:sp0.x,y:sp0.y,vx:0,vy:0,r:30,drop:1,alive:true,fall:null,label:bot?0:4,hit:null,wa:rand(0,6.28),wt:0,ping:0,ft:feat(name),blink:rand(1,4),sq:0,sqa:0,prop:bot?PROPS[name.replace(/ \d+$/,'')]:null};if(bot)b.ft.ear=3;
  if(!bot){let n=0;for(const x of S.balls)if(x.big&&x.drop>.05)n++;b.big=n<6}
+ if(!bot&&S.skins&&S.skins.has(name))b.skin=S.skins.get(name);
  S.balls.push(b);S.byName.set(name,b);
  if(!bot){b.label=7;b.arrow=7;b.spot=1.9;b.drop=1;sfx('join');log('GameBot',`@${name} you're in! Look for your name on the arena`,true);limitLabels(b);S.jb=S.jb||{list:[],t:0};if(S.jb.t<=0)S.jb.list=[];S.jb.list.push(b);S.jb.t=3.2}
 }
@@ -180,7 +181,7 @@ function bossHit(name){const B=S.boss,now=performance.now();if((B.hitCd.get(name
 function bossDown(){const B=S.boss;B.dead=true;B.ph='dead';B.t=0;S.shake=30;S.flash=1;sfx('megaboom');S.booms.push({x:B.x,y:B.y,R:260,t:0});for(let i=0;i<60;i++){const a=rand(0,6.28),v=rand(200,700);S.sparks.push({x:B.x,y:B.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-200,l:rand(.6,1.2),c:pick(['#ffd23f','#ff7a1a','#ff3b3b','#fff'])})}
  toast('BOSS DEFEATED!','big');const al=S.balls.filter(b=>b.alive),hum=al.filter(b=>!b.bot);
  setTimeout(()=>{if(S.phase!=='fight')return;S.phase='win';S.t=WIN_T+2;S.grand=null;S.bossWin=hum.length;S.winner=hum[0]||al[0]||null;
-  for(const w of hum){S.champs.set(w.name,(S.champs.get(w.name)||0)+1);const n=(S.wins.get(w.name)||0)+1;S.wins.set(w.name,n);if(n>=GOAL&&!S.grand){S.grand=w.name;S.hall.unshift(`Season ${S.season}: ${w.name}`);S.t=WIN_T+5}}
+  for(const w of hum){S.champs.set(w.name,(S.champs.get(w.name)||0)+1);const n=(S.wins.get(w.name)||0)+1;S.wins.set(w.name,n);if(n>=GOAL&&!S.grand){S.grand=w.name;S.hall.unshift(`Season ${S.season}: ${w.name}`);S.t=WIN_T+5;unlockSkin(w.name)}}
   toast(hum.length?`EVERY VIEWER STILL ALIVE GETS A WIN! (${hum.length})`:'The bots survived the boss...','big');burst(160);sfx('win')},1600)}
 // Viewers' chat lines pop up over their character, which shows the game is live.
 const BADW=/(fuck|shit|bitch|cunt|nigg|fag|retard|slut|whore|dick|pussy|porn|sex|kys|rape|nazi|hitler)/i;
@@ -214,7 +215,7 @@ function startFight(){
 function endFight(){
  const al=S.balls.filter(b=>b.alive);let w=al[0];
  if(!w||w.dg){w=S.balls.filter(b=>b.fall&&!b.dg).sort((a,b)=>b.out-a.out)[0]||w}
- S.winner=w;S.phase='win';S.t=WIN_T;S.grand=null;if(w&&!w.bot){S.champs.set(w.name,(S.champs.get(w.name)||0)+1);const n=(S.wins.get(w.name)||0)+1;S.wins.set(w.name,n);if(n>=GOAL){S.grand=w.name;S.hall.unshift(`Season ${S.season}: ${w.name}`);S.t=WIN_T+5}}burst(S.grand?500:320);sfx('win');
+ S.winner=w;S.phase='win';S.t=WIN_T;S.grand=null;S.revealed=false;if(w&&!w.bot){S.champs.set(w.name,(S.champs.get(w.name)||0)+1);const n=(S.wins.get(w.name)||0)+1;S.wins.set(w.name,n);if(n>=GOAL){S.grand=w.name;S.hall.unshift(`Season ${S.season}: ${w.name}`);S.t=WIN_T+5;unlockSkin(w.name)}}burst(S.grand?500:320);sfx('win');
 }
 function newLobby(){const W=S.winner&&!S.winner.bot&&!(S.banned&&S.banned.has(S.winner.name))?S.winner.name:null;if(W){S.king={name:W,h:S.winner.h,streak:S.king&&S.king.name===W?S.king.streak+1:1}}else if(S.winner)S.king=null;S.game++;{if(!S.shq||!S.shq.length)S.shq=shuffle(SHAPES.filter(x=>x!==SH));SH=S.shq.pop()}if(S.game%3===0||S.bossNext){S.bossNext=false;MODE=BOSS;S.bossI=((S.bossI??-1)+1)%BOSSES.length;S.bossV=BOSSES[S.bossI]}else{if(!S.mq||!S.mq.length)S.mq=shuffle(MODES.filter(m=>m!==MODE));MODE=S.mq.pop()}if(S.grand){S.wins=new Map();S.season++;S.grand=null}{const ok=(MODE.id==='boss'?[S.bossV.th]:MODE_TH[MODE.id]||['lava']).map(id=>THEMES.find(t=>t.id===id)),fresh=ok.filter(t=>t!==TH);TH=pick(fresh.length?fresh:ok)}S.balls=[];S.byName=new Map();S.Rp=RMAX;S.arms=[];S.feed=[];S.winner=null;S.bossWin=0;S.phase='lobby';S.t=LOBBY_T;S.ext=0;{const list=[...S.waiting],inNow=list.slice(0,MAXV);for(const n of inNow){join(n,false);if(S.simWait&&S.simWait.has(n))S.byName.get(n).sim=true}S.waiting=new Set(list.slice(MAXV));if(inNow.length>=MAXV)S.t=10}for(const d of [1.5,4,7])setTimeout(addStandIn,d*1000);if(S.king&&!S.byName.has(S.king.name)){join(S.king.name,false);S.waiting.delete(S.king.name)}{const kb=S.king&&S.byName.get(S.king.name);if(kb){kb.drop=0;kb.label=3;if(S.king.h!=null)kb.h=S.king.h;setTimeout(()=>toast(`DETHRONE ${S.king.name}!`,'big'),600)}}}
 const DGN=['jaylen_ok','mia.plays','ty_onthego','zoe2k','big_dre','lilsprout','kai_vibes','nina_x','rocco_rr','sam.s','dev_gg','ari_lol','benny5','kels.x','marcus_t','yaya22','theo.wav','lunaa_','chris_p','jojo_on'];
@@ -512,6 +513,9 @@ function fit(s,maxW,size,min){ctx.font=`400 ${size}px 'Lilita One',sans-serif`;w
 function inter(s,x,y,size,col,align,w){ctx.font=`${w||800} ${size}px Inter,sans-serif`;ctx.textAlign=align||'center';ctx.fillStyle=col;ctx.fillText(s,x,y)}
 function crown(x,y,s){ctx.beginPath();ctx.moveTo(x-22*s,y);ctx.lineTo(x-26*s,y-26*s);ctx.lineTo(x-12*s,y-12*s);ctx.lineTo(x,y-32*s);ctx.lineTo(x+12*s,y-12*s);ctx.lineTo(x+26*s,y-26*s);ctx.lineTo(x+22*s,y);ctx.closePath();ctx.fillStyle='#ffc83d';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.stroke()}
 let NOSH=false,NONAME=false,LOD=false;
+// Mystery skins: first to GOAL wins unlocks one, and keeps it.
+const SKIN={gold:{name:'GOLD',base:'#ffcf33',light:'#fff3a8',dark:'#c98a00',sp:1},galaxy:{name:'GALAXY',base:'#4b2a8f',light:'#9a6bff',dark:'#1e0f45',st:1},rainbow:{name:'RAINBOW',rb:1},lava:{name:'LAVA',base:'#ff5a1f',light:'#ffd166',dark:'#9b1d00'},diamond:{name:'DIAMOND',base:'#8fe3ff',light:'#ffffff',dark:'#3aa7d8',sp:1},shadow:{name:'SHADOW',base:'#2b2b3a',light:'#6b6b85',dark:'#111118',st:1}};
+function unlockSkin(name){S.skins=S.skins||new Map();const have=S.skins.get(name),ids=Object.keys(SKIN).filter(k=>k!==have),id=pick(ids);S.skins.set(name,id);const b=S.byName.get(name);if(b)b.skin=id;S.unlock={name,id};return id}
 // Characters are drawn once into small pictures and reused, which is far cheaper than redrawing every shape each frame.
 const NAMEC=new Map(),GRADC=new Map();
 function ball(b,x,y,r,alpha,mood){
@@ -528,7 +532,7 @@ function ballRaw(b,x,y,r,alpha,mood){if(r<1)return;const A=alpha==null?1:alpha;c
  if(!NOSH){ctx.fillStyle='rgba(27,27,47,.3)';ctx.beginPath();ctx.ellipse(x+r*.08,y+r*.92,r*.8,r*.22,0,0,7);ctx.fill()}
  ctx.save();ctx.translate(x,y);const q=b.sq||0;if(q>.01){ctx.rotate(b.sqa);ctx.scale(1-q,1+q*.7);ctx.rotate(-b.sqa)}
  ctx.lineWidth=lw;ctx.strokeStyle=INK;ctx.lineJoin='round';ctx.lineCap='round';
- const base=bot?'#aab4c0':`hsl(${b.h},82%,60%)`,light=bot?'#e6ebf0':`hsl(${b.h},95%,78%)`,dark=bot?'#6b7785':`hsl(${b.h},75%,40%)`;
+ let base=bot?'#aab4c0':`hsl(${b.h},82%,60%)`,light=bot?'#e6ebf0':`hsl(${b.h},95%,78%)`,dark=bot?'#6b7785':`hsl(${b.h},75%,40%)`;const SK=!bot&&b.skin&&SKIN[b.skin];if(SK){if(SK.rb){const hh=(T*140+b.h)%360;base=`hsl(${hh},90%,60%)`;light=`hsl(${(hh+40)%360},95%,80%)`;dark=`hsl(${(hh+300)%360},80%,42%)`}else{base=SK.base;light=SK.light;dark=SK.dark}}
  // feet
  if(r>=14){ctx.fillStyle=dark;for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*r*.38,r*.88,r*.24,r*.14,0,0,7);ctx.fill();ctx.stroke()}}
  // ears / antenna / tuft (behind body)
@@ -540,10 +544,11 @@ function ballRaw(b,x,y,r,alpha,mood){if(r<1)return;const A=alpha==null?1:alpha;c
   else if(F.ear===5){for(const s of[-1,1]){ctx.save();ctx.rotate(s*.22);ctx.beginPath();ctx.ellipse(s*r*.3,-r*1.15,r*.2,r*.52,0,0,7);ctx.fillStyle=base;ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(s*r*.3,-r*1.12,r*.09,r*.36,0,0,7);ctx.fillStyle='rgba(255,140,170,.75)';ctx.fill();ctx.restore()}}
   else{ctx.beginPath();ctx.moveTo(-r*.2,-r*.92);ctx.quadraticCurveTo(-r*.1,-r*1.35,r*.12,-r*1.18);ctx.quadraticCurveTo(r*.02,-r*1.05,r*.2,-r*.93);ctx.fillStyle=dark;ctx.fill();ctx.stroke()}}
  // body with soft shading
-if(LOD){ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle=base;ctx.fill()}else{const gk=(bot?'b':b.h)+'|'+Math.round(r);let g=GRADC.get(gk);if(!g||GRADC.ctx!==ctx){if(GRADC.ctx!==ctx){GRADC.clear();GRADC.ctx=ctx}const rr2=Math.round(r);g=ctx.createRadialGradient(-rr2*.35,-rr2*.4,rr2*.1,0,0,rr2*1.05);g.addColorStop(0,light);g.addColorStop(.55,base);g.addColorStop(1,dark);GRADC.set(gk,g);if(GRADC.size>500)GRADC.delete(GRADC.keys().next().value)}ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle=g;ctx.fill()}
+if(LOD){ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle=base;ctx.fill()}else{const gk=(bot?'b':(SK?b.skin:'')+b.h)+'|'+Math.round(r);let g=SK&&SK.rb?null:GRADC.get(gk);if(!g||GRADC.ctx!==ctx){if(GRADC.ctx!==ctx){GRADC.clear();GRADC.ctx=ctx}const rr2=Math.round(r);g=ctx.createRadialGradient(-rr2*.35,-rr2*.4,rr2*.1,0,0,rr2*1.05);g.addColorStop(0,light);g.addColorStop(.55,base);g.addColorStop(1,dark);GRADC.set(gk,g);if(GRADC.size>500)GRADC.delete(GRADC.keys().next().value)}ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle=g;ctx.fill()}
 if(LOD){}else if(bot){ctx.strokeStyle='rgba(27,27,47,.35)';ctx.lineWidth=lw*.6;ctx.beginPath();ctx.moveTo(-r*.9,r*.42);ctx.quadraticCurveTo(0,r*.56,r*.9,r*.42);ctx.stroke();ctx.fillStyle='rgba(27,27,47,.45)';for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*r*.62,r*.62,r*.06,0,7);ctx.fill()}}
  else{ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.ellipse(0,r*.46,r*.56,r*.38,0,0,7);ctx.fill();if(F.spots){ctx.fillStyle=dark;ctx.globalAlpha=A*.35;ctx.beginPath();ctx.arc(-r*.62,r*.05,r*.16,0,7);ctx.arc(r*.66,-r*.45,r*.12,0,7);ctx.fill();ctx.globalAlpha=A}}
  if(!LOD){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=r*.08;ctx.beginPath();ctx.arc(0,0,r*.86,.2,1.3);ctx.stroke()}
+ if(SK&&(SK.st||SK.sp)&&r>=14){for(let i=0;i<4;i++){const a=i*1.7+(SK.sp?T*2:0),d=r*(.3+.15*i),tw=.5+.5*Math.sin(T*6+i*2);ctx.fillStyle=`rgba(255,255,255,${.4+.6*tw})`;ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d-r*.1,r*(SK.sp?.07:.045)*(1+tw*.5),0,7);ctx.fill()}}
  ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.lineWidth=lw;ctx.strokeStyle=INK;ctx.stroke();
  ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(-r*.44,-r*.55,r*.2,r*.1,-.7,0,7);ctx.fill();ctx.beginPath();ctx.arc(-r*.2,-r*.72,r*.05,0,7);ctx.fill();
  const ey=-r*.1;
@@ -860,7 +865,7 @@ function hud(now){
  {const O=S.outMsg;if(O&&O.t>0&&S.phase==='fight'){O.t-=1/30;const a=Math.min(1,O.t*2);ctx.globalAlpha=a;card(110,1318,860,108,'#ff3b3b',36,7);const tx=(O.n?O.name+' +'+O.n+' MORE':O.name)+' IS OUT!';lil(tx,540,1370,fit(tx,800,46,24),'#fff','center',8);inter('type again to play the next round',540,1408,24,'#fff');ctx.globalAlpha=1}
   else if(S.phase==='lobby'||S.phase==='fight'){const pu=1+.05*Math.sin(now/160),ptx=S.phase==='lobby'||S.ft<LATE_T&&S.fin==null?'TYPE IN CHAT TO PLAY':'TYPE IN CHAT TO PLAY NEXT';ctx.save();ctx.translate(540,1372);ctx.scale(pu,pu);card(-470,-58,940,116,'#1b1b2f',40,7);lil(ptx,0,8,fit(ptx,760,58,30),'#ffd23f','center',9);inter(S.phase==='lobby'||(S.ft<LATE_T&&S.fin==null)?'you appear in about 8 seconds':'you join when the next round starts',0,44,26,'#fff','center',700);for(const sx of[-420,420]){const dy=Math.sin(now/200)*6;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(sx-24,-12+dy);ctx.lineTo(sx+24,-12+dy);ctx.lineTo(sx,20+dy);ctx.closePath();ctx.fill()}ctx.restore()}}
  ctx.fillStyle=INK;ctx.fillRect(0,342,W,48);
- {const lead=[...S.wins].sort((a,b)=>b[1]-a[1])[0];if(S.king&&S.byName.get(S.king.name)&&S.byName.get(S.king.name).alive){const kt=`👑 DETHRONE ${S.king.name}`+(S.king.streak>1?` · ${S.king.streak} WINS IN A ROW`:'');lil(kt,540,379,fit(kt,1000,34,20),'#ffd23f')}else lil(MODE.id==='boss'?'BOSS BATTLE!':lead?`LEADER: ${lead[0]} · ${lead[1]} WIN${lead[1]>1?'S':''}`:'LAST ONE STANDING WINS',540,379,fit(lead?`LEADER: ${lead[0]} · ${lead[1]} WINS`:'LAST ONE STANDING WINS',1000,34,20),'#fff')}
+ {const lead=[...S.wins].sort((a,b)=>b[1]-a[1])[0];if(S.king&&S.byName.get(S.king.name)&&S.byName.get(S.king.name).alive){const kt=`👑 DETHRONE ${S.king.name}`+(S.king.streak>1?` · ${S.king.streak} WINS IN A ROW`:'');lil(kt,540,379,fit(kt,1000,34,20),'#ffd23f')}else{const it=MODE.id==='boss'?'BOSS BATTLE!':lead?`LEADER: ${lead[0]} · ${lead[1]}/${GOAL} WINS FOR A MYSTERY SKIN`:`FIRST TO ${GOAL} WINS UNLOCKS A MYSTERY SKIN`;lil(it,540,379,fit(it,1000,34,18),'#fff')}}
  {const n=S.balls.filter(b=>b.alive).length;if(S.phase==='fight'&&S.fin!=null&&n>1&&!S.koT){const left=Math.max(0,Math.ceil(18-S.fin)),pul=.5+.5*Math.sin(performance.now()/(left<=3?90:200));
   ctx.fillStyle=S.sdOn?'#ff3b3b':'#1b1b2f';ctx.fillRect(0,342,W,48);const txt=S.sdOn?'SUDDEN DEATH! THE ARENA IS SHRINKING':`FINAL ${n} · SUDDEN DEATH IN ${left}`;lil(txt,540,379,32,S.sdOn||(left<=3&&pul>.5)?'#ffd23f':'#fff');
   if(!S.sdOn&&left<=3&&S.lastTick!==left){S.lastTick=left;sfx('tick')}}}
@@ -873,9 +878,9 @@ function hud(now){
  S.toasts.forEach((t,i)=>{ctx.globalAlpha=Math.min(1,t.t*1.5);const big=t.kind==='big',sz=big?60:38,fs=fit(t.text,940,sz,20),w=ctx.measureText(t.text).width+70,y=(S.phase==='fight'&&n===2?524:(S.phase==='lobby'?482:404))+jbH+i*90;card(540-w/2,y,w,big?84:62,big?'#ff4f8b':'#fff',36,6);lil(t.text,540,y+(big?62:46),fs,big?'#fff':INK);ctx.globalAlpha=1});
  [].forEach((f,i)=>{ctx.globalAlpha=Math.min(1,f.t);const fs=fit(f.text,920,28,16),w=ctx.measureText(f.text).width+44,y=1388+i*44;card(540-w/2,y,w,40,f.me?'#fff':'rgba(255,255,255,.85)',21,4);lil(f.text,540,y+30,fs,INK);ctx.globalAlpha=1});
  if(S.phase==='win'&&S.winner){const b=S.winner;ctx.fillStyle='rgba(27,27,47,.55)';ctx.fillRect(0,390,W,1040);card(70,410,940,1000,'#ffd23f',40,10);crown(540,470,2.2);
-  ball(b,540,600+Math.abs(Math.sin(now/220))*-18,80,1,'happy');const g=S.grand===b.name,s=g?'GRAND CHAMPION!':S.bossWin>1?'BOSS DEFEATED!':`${b.name} WINS!`;lil(s,540,770,fit(s,860,76,30),g?'#ff4f8b':'#fff','center',14);
-  inter(g?`${b.name} reached ${GOAL} wins and takes Season ${S.season}!`:S.bossWin>1?`${S.bossWin} viewers each get a win`:b.bot?`Outlasted ${S.startN-1} other players`:`Outlasted ${S.startN-1} others · ${S.wins.get(b.name)||0}/${GOAL} wins`,540,822,28,INK);
-  scoreboard(now,850);lil(g?'New season starts next round':'Next round soon · type to join',540,1385,34,INK)}
+  const g=S.grand===b.name,rv=g&&S.t>WIN_T+3.2;if(rv){const sh=Math.sin(now/40)*8*(S.t-WIN_T-3.2);ctx.save();ctx.translate(540+sh,610);ctx.rotate(sh*.01);card(-75,-70,150,140,'#ff4f8b',24,7);ctx.fillStyle='#ffd23f';ctx.fillRect(-14,-70,28,140);ctx.fillRect(-75,-14,150,28);lil('?',0,30,90,'#fff','center',10);ctx.restore()}else{if(g&&!S.revealed){S.revealed=true;burst(250);sfx('sting')}ball(b,540,600+Math.abs(Math.sin(now/220))*-18,80,1,'happy')}const s=g?(rv?'MYSTERY SKIN UNLOCKING...':`${SKIN[S.skins.get(b.name)]?.name||''} SKIN UNLOCKED!`):S.bossWin>1?'BOSS DEFEATED!':`${b.name} WINS!`;lil(s,540,770,fit(s,860,76,30),g?'#ff4f8b':'#fff','center',14);
+  inter(g?`${b.name} hit ${GOAL} wins! Keeps this skin every round`:S.bossWin>1?`${S.bossWin} viewers each get a win`:b.bot?`Outlasted ${S.startN-1} other players`:`Outlasted ${S.startN-1} others · ${S.wins.get(b.name)||0}/${GOAL} wins`,540,822,28,INK);
+  scoreboard(now,850);lil(g?`Next: first to ${GOAL} wins gets a mystery skin`:'Next round soon · type to join',540,1385,fit(`Next: first to ${GOAL} wins gets a mystery skin`,880,34,22),INK)}
 }
 
 // ---------- loop ----------
@@ -998,13 +1003,13 @@ $('mus').addEventListener('click',e=>{if(!AC)initAudio();unlockAudio();musicTogg
     if(m.type==='chat'&&m.name)chat(String(m.name).replace(/^@/,'').slice(0,24),String(m.text||'hi'));
     else if(m.type==='status')log('GameBot',m.text,true);
     else if(m.type==='cmd')onCmd(m);
-    else if(m.type==='restore'&&m.data&&!window.__restored){window.__restored=true;const d=m.data;if(d.wins)S.wins=new Map(d.wins);if(d.champs)S.champs=new Map(d.champs);if(d.season)S.season=d.season;if(d.hall)S.hall=d.hall;if(d.banned)S.banned=new Set(d.banned)}
+    else if(m.type==='restore'&&m.data&&!window.__restored){window.__restored=true;const d=m.data;if(d.wins)S.wins=new Map(d.wins);if(d.champs)S.champs=new Map(d.champs);if(d.season)S.season=d.season;if(d.hall)S.hall=d.hall;if(d.banned)S.banned=new Set(d.banned);if(d.skins){S.skins=new Map(d.skins);for(const b of S.balls)if(!b.bot&&S.skins.has(b.name))b.skin=S.skins.get(b.name)}}
    }catch(err){}};
    ws.onclose=()=>{told=false;setTimeout(connect,2000)}};
   connect();
   setInterval(()=>{const al=S.balls.filter(b=>b.alive);
    sendWS({type:'state',phase:S.phase,round:S.game,mode:MODE.id==='boss'&&S.bossV?S.bossV.name:MODE.name,arena:TH.name,shape:SH.name,alive:al.length,players:S.balls.length,timeLeft:S.phase==='lobby'?Math.max(0,Math.ceil(S.t)):null,paused:!!S.paused,sound:!!sfxOn,music:!!MUS.on,viewers:S.balls.filter(b=>!b.bot).map(b=>({name:b.name,alive:b.alive})),banned:[...(S.banned||[])],tests:TEST.map(t=>t.label),leaders:[...S.wins].sort((a,b)=>b[1]-a[1]).slice(0,5)});
-   const sv=JSON.stringify({wins:[...S.wins],champs:[...S.champs],season:S.season,hall:S.hall,banned:[...(S.banned||[])]});if(sv!==lastSave&&window.__restored){lastSave=sv;sendWS({type:'save',data:JSON.parse(sv)})}},1000)}}
+   const sv=JSON.stringify({wins:[...S.wins],champs:[...S.champs],season:S.season,hall:S.hall,banned:[...(S.banned||[])],skins:[...(S.skins||[])]});if(sv!==lastSave&&window.__restored){lastSave=sv;sendWS({type:'save',data:JSON.parse(sv)})}},1000)}}
 }
 </script>
 </body>
