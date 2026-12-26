@@ -865,7 +865,7 @@ function hud(now){
  else{const sub=S.phase==='lobby'||S.ft<8?"you'll drop in within a few seconds":"you'll drop in when the next round starts";card(40,240+bob,766,92,'#ffd23f',30,7);lil(cta,423,306+bob,fit(cta,720,58,28),INK)}
  {const O=null;if(O){O.t-=1/30;const a=Math.min(1,O.t*2);ctx.globalAlpha=a;card(110,1318,860,108,'#ff3b3b',36,7);const tx=(O.n?O.name+' +'+O.n+' MORE':O.name)+' IS OUT!';lil(tx,540,1370,fit(tx,800,46,24),'#fff','center',8);inter('type again to play the next round',540,1408,24,'#fff');ctx.globalAlpha=1}
   else if(S.phase==='lobby'||S.phase==='fight'){const pu=1+.05*Math.sin(now/160),ptx=S.phase==='lobby'||S.ft<LATE_T&&S.fin==null?'TYPE IN CHAT TO PLAY':'TYPE IN CHAT TO PLAY NEXT';ctx.save();ctx.translate(540,1350);ctx.scale(pu,pu);card(-515,-76,1030,152,'#1b1b2f',44,8);lil(ptx,0,18,fit(ptx,840,86,40),'#ffd23f','center',11);inter(S.phase==='lobby'||(S.ft<LATE_T&&S.fin==null)?'you appear in about 5 seconds':'you join when the next round starts',0,60,32,'#fff','center',700);for(const sx of[-462,462]){const dy=Math.sin(now/200)*6;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(sx-26,-16+dy);ctx.lineTo(sx+26,-16+dy);ctx.lineTo(sx,18+dy);ctx.closePath();ctx.fill()}ctx.restore()}}
- if(!S.mega&&S.phase!=='win'){if(S.megaAt==null)S.megaAt=performance.now()+MEGA_MIN*60000;const rem=Math.max(0,S.megaAt-performance.now()),m=Math.floor(rem/60000),sc=Math.floor(rem/1000)%60,soon=rem<60000,pu=.5+.5*Math.sin(now/(soon?120:400));
+ if(!S.mega&&S.phase!=='win'&&!window.__wide){if(S.megaAt==null)S.megaAt=performance.now()+MEGA_MIN*60000;const rem=Math.max(0,S.megaAt-performance.now()),m=Math.floor(rem/60000),sc=Math.floor(rem/1000)%60,soon=rem<60000,pu=.5+.5*Math.sin(now/(soon?120:400));
   const txt=rem>0?`${m}:${String(sc).padStart(2,'0')}`:'NEXT ROUND!';ctx.save();ctx.translate(948,428);if(soon)ctx.scale(1+pu*.06,1+pu*.06);card(-118,-30,236,92,soon?'#ff3b3b':'#1b1b2f',22,6);lil('MEGA BOSS',0,0,26,'#ffd23f','center',5);lil(txt,0,44,fit(txt,210,42,24),'#fff','center',7);ctx.restore()}
  ctx.fillStyle=INK;ctx.fillRect(0,342,W,48);
  {const lead=[...S.wins].sort((a,b)=>b[1]-a[1])[0];if(S.mega&&S.phase!=='win'){const pu=.5+.5*Math.sin(now/150),mt=S.phase==='lobby'?`MEGA BOSS IN ${Math.max(0,Math.ceil(S.t))} · WINNER GETS A MYSTERY SKIN`:'MEGA BOSS! SURVIVE IT TO WIN A MYSTERY SKIN';ctx.fillStyle=`rgba(255,59,59,${.6+pu*.4})`;ctx.fillRect(0,342,W,48);lil(mt,540,380,fit(mt,1020,36,18),'#fff')}else if(S.phase==='lobby'){const mn=MODE.id==='boss'&&S.bossV?S.bossV.name:MODE.name,nt=S.t>3?`NEXT: ${mn} · STARTS IN ${Math.ceil(S.t)}`:`NEXT: ${mn} · STARTING...`;lil(nt,540,380,fit(nt,1000,38,20),'#ffd23f')}else if(S.king&&S.byName.get(S.king.name)&&S.byName.get(S.king.name).alive){const kt=`👑 DETHRONE ${S.king.name}`+(S.king.streak>1?` · ${S.king.streak} WINS IN A ROW`:'');lil(kt,540,379,fit(kt,1000,34,20),'#ffd23f')}else{const it=MODE.id==='boss'?'BOSS BATTLE!':lead?`LEADER: ${lead[0]} · ${lead[1]}/${GOAL} WINS FOR A MYSTERY SKIN`:`FIRST TO ${GOAL} WINS UNLOCKS A MYSTERY SKIN`;lil(it,540,379,fit(it,1000,34,18),'#fff')}}
@@ -1030,7 +1030,31 @@ $('mus').addEventListener('click',e=>{if(!AC)initAudio();unlockAudio();musicTogg
   connect();
   setInterval(()=>{const al=S.balls.filter(b=>b.alive);
    sendWS({type:'state',phase:S.phase,round:S.game,mode:MODE.id==='boss'&&S.bossV?S.bossV.name:MODE.name,arena:TH.name,shape:SH.name,alive:al.length,players:S.balls.length,timeLeft:S.phase==='lobby'?Math.max(0,Math.ceil(S.t)):null,paused:!!S.paused,sound:!!sfxOn,music:!!MUS.on,viewers:S.balls.filter(b=>!b.bot).map(b=>({name:b.name,alive:b.alive})),banned:[...(S.banned||[])],tests:TEST.map(t=>t.label),leaders:[...S.wins].sort((a,b)=>b[1]-a[1]).slice(0,5)});
-   const sv=JSON.stringify({wins:[...S.wins],champs:[...S.champs],season:S.season,hall:S.hall,banned:[...(S.banned||[])],skins:[...(S.skins||[])]});if(sv!==lastSave&&window.__restored){lastSave=sv;sendWS({type:'save',data:JSON.parse(sv)})}},1000)}}
+   const sv=JSON.stringify({wins:[...S.wins],champs:[...S.champs],season:S.season,hall:S.hall,banned:[...(S.banned||[])],skins:[...(S.skins||[])]});if(sv!==lastSave&&window.__restored){lastSave=sv;sendWS({type:'save',data:JSON.parse(sv)})}},1000)}
+ // ---- wide mode (?wide=1): fills a 16:9 screen, game in the middle, info panels on both sides ----
+ if(params.get('wide')==='1'){window.__wide=true;const src=document.getElementById('c'),srcCtx=ctx,WH=+(params.get('wres')||1080),wc=document.createElement('canvas');wc.width=Math.round(WH*16/9);wc.height=WH;
+  const st2=document.createElement('style');st2.textContent="#c{display:none!important}#wide{position:fixed;inset:0;width:100vw!important;height:100vh!important;display:block}";document.head.appendChild(st2);wc.id='wide';document.body.appendChild(wc);const wx=wc.getContext('2d');
+  const SY=230,SH=1210,DW=Math.round(1080*1080/SH),DX=Math.round((1920-DW)/2);
+  const compose=now=>{const k=wc.height/1080,f=src.width/1080;ctx=wx;try{wx.setTransform(k,0,0,k,0,0);wx.imageSmoothingEnabled=true;
+    wx.drawImage(lava,0,0,1920,1080);wx.fillStyle='rgba(12,10,28,.45)';wx.fillRect(0,0,1920,1080);
+    wx.drawImage(src,0,SY*f,src.width,SH*f,DX,0,DW,1080);wx.lineWidth=8;wx.strokeStyle=INK;wx.strokeRect(DX,-10,DW,1100);
+    const LX=DX/2,RX=1920-DX/2,pu=.5+.5*Math.sin(now/160),bl=Math.floor(now/600)%2;
+    // left: how to join
+    wx.save();wx.translate(LX,330);wx.scale(1+pu*.04,1+pu*.04);card(-205,-170,410,340,'#1b1b2f',40,8);lil('TYPE',0,-80,92,'#ffd23f','center',11);lil('ANYTHING',0,10,fit('ANYTHING',370,92,40),'#ffd23f','center',11);lil('IN CHAT',0,100,84,'#fff','center',10);wx.restore();
+    inter('to drop into the game',LX,550,34,'#fff','center',800);inter('you appear in about 5 seconds',LX,596,28,'#c9c9e0','center',700);
+    {const n=S.balls.filter(b=>!b.bot).length;lil(`${n} PLAYER${n===1?'':'S'} IN`,LX,740,fit(`${n} PLAYERS IN`,380,56,26),'#fff','center',8)}
+    {const dy=Math.sin(now/200)*10;wx.fillStyle='#ffd23f';for(const sx of[LX-60,LX+60]){wx.beginPath();wx.moveTo(sx-30,860+dy);wx.lineTo(sx+30,860+dy);wx.lineTo(sx,905+dy);wx.closePath();wx.fill()}}
+    // right: mega boss timer + race to the mystery skin
+    if(S.megaAt==null)S.megaAt=performance.now()+MEGA_MIN*60000;
+    if(S.mega){card(RX-190,60,380,130,'#ff3b3b',30,7);lil('MEGA BOSS',RX,118,50,'#ffd23f','center',7);lil('NOW!',RX,172,50,'#fff','center',7)}
+    else if(S.megaAt!=null){const rem=Math.max(0,S.megaAt-performance.now()),m=Math.floor(rem/60000),sc=Math.floor(rem/1000)%60,t=rem>0?`${m}:${String(sc).padStart(2,'0')}`:'NEXT ROUND!';card(RX-190,60,380,130,rem<60000?'#ff3b3b':'#1b1b2f',30,7);lil('MEGA BOSS IN',RX,112,40,'#ffd23f','center',6);lil(t,RX,172,fit(t,340,62,30),'#fff','center',8)}
+    card(RX-205,230,410,720,'#fff',30,7);gift(RX+150,282,.8);lil(`FIRST TO ${GOAL} WINS`,RX-180,280,fit(`FIRST TO ${GOAL} WINS`,290,38,22),INK,'left');lil('= MYSTERY SKIN',RX-180,326,fit('= MYSTERY SKIN',290,38,22),'#ff4f8b','left');
+    {const top=[...S.wins].sort((a,b)=>b[1]-a[1]).slice(0,6);if(!top.length){inter('No winners yet.',RX,470,30,'#6b6b85');inter('Type in chat and win',RX,515,30,'#6b6b85');inter('to get on the board!',RX,555,30,'#6b6b85')}
+     top.forEach(([nm,w],i)=>{const y=410+i*88;lil(`${i+1}. ${nm}`,RX-180,y,fit(`${i+1}. ${nm}`,360,34,18),INK,'left');for(let j=0;j<GOAL;j++){const x=RX-170+j*46;wx.beginPath();wx.arc(x,y+28,15,0,7);wx.fillStyle=j<w?'#ffc83d':'#ecebf3';wx.fill();wx.lineWidth=3;wx.strokeStyle=j<w?INK:'#c9c8d6';wx.stroke()}gift(RX+150,y+24,.45,w>=GOAL-1?'#ff4f8b':'#b9b6cc')})}
+    if(S.king&&S.byName.get(S.king.name)){const kt=`👑 KING: ${S.king.name}`;lil(kt,RX,1015,fit(kt,400,36,20),'#ffd23f','center',6)}
+   }catch(e){}finally{ctx=srcCtx}};
+  const _draw=draw;draw=function(now){_draw(now);compose(now)}}
+}
 }
 </script>
 </body>
