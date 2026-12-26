@@ -863,7 +863,7 @@ function hud(now){
   lil(`${Math.max(0,B.hp)} / ${B.max}`,515,282,22,'#fff');lil('TYPE ANYTHING TO HIT THE BOSS!',515,320,24,'#ffd23f');lil(f<.5?'ANGRY!':'',140,318,22,'#ff3b3b')}
  else{const sub=S.phase==='lobby'||S.ft<8?"you'll drop in within a few seconds":"you'll drop in when the next round starts";card(40,240+bob,766,92,'#ffd23f',30,7);lil(cta,423,306+bob,fit(cta,720,58,28),INK)}
  {const O=null;if(O){O.t-=1/30;const a=Math.min(1,O.t*2);ctx.globalAlpha=a;card(110,1318,860,108,'#ff3b3b',36,7);const tx=(O.n?O.name+' +'+O.n+' MORE':O.name)+' IS OUT!';lil(tx,540,1370,fit(tx,800,46,24),'#fff','center',8);inter('type again to play the next round',540,1408,24,'#fff');ctx.globalAlpha=1}
-  else if(S.phase==='lobby'||S.phase==='fight'){const pu=1+.05*Math.sin(now/160),ptx=S.phase==='lobby'||S.ft<LATE_T&&S.fin==null?'TYPE IN CHAT TO PLAY':'TYPE IN CHAT TO PLAY NEXT';ctx.save();ctx.translate(540,1350);ctx.scale(pu,pu);card(-515,-76,1030,152,'#1b1b2f',44,8);lil(ptx,0,18,fit(ptx,840,86,40),'#ffd23f','center',11);inter(S.phase==='lobby'||(S.ft<LATE_T&&S.fin==null)?'you appear in about 8 seconds':'you join when the next round starts',0,60,32,'#fff','center',700);for(const sx of[-462,462]){const dy=Math.sin(now/200)*6;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(sx-26,-16+dy);ctx.lineTo(sx+26,-16+dy);ctx.lineTo(sx,18+dy);ctx.closePath();ctx.fill()}ctx.restore()}}
+  else if(S.phase==='lobby'||S.phase==='fight'){const pu=1+.05*Math.sin(now/160),ptx=S.phase==='lobby'||S.ft<LATE_T&&S.fin==null?'TYPE IN CHAT TO PLAY':'TYPE IN CHAT TO PLAY NEXT';ctx.save();ctx.translate(540,1350);ctx.scale(pu,pu);card(-515,-76,1030,152,'#1b1b2f',44,8);lil(ptx,0,18,fit(ptx,840,86,40),'#ffd23f','center',11);inter(S.phase==='lobby'||(S.ft<LATE_T&&S.fin==null)?'you appear in about 5 seconds':'you join when the next round starts',0,60,32,'#fff','center',700);for(const sx of[-462,462]){const dy=Math.sin(now/200)*6;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(sx-26,-16+dy);ctx.lineTo(sx+26,-16+dy);ctx.lineTo(sx,18+dy);ctx.closePath();ctx.fill()}ctx.restore()}}
  ctx.fillStyle=INK;ctx.fillRect(0,342,W,48);
  {const lead=[...S.wins].sort((a,b)=>b[1]-a[1])[0];if(S.king&&S.byName.get(S.king.name)&&S.byName.get(S.king.name).alive){const kt=`👑 DETHRONE ${S.king.name}`+(S.king.streak>1?` · ${S.king.streak} WINS IN A ROW`:'');lil(kt,540,379,fit(kt,1000,34,20),'#ffd23f')}else{const it=MODE.id==='boss'?'BOSS BATTLE!':lead?`LEADER: ${lead[0]} · ${lead[1]}/${GOAL} WINS FOR A MYSTERY SKIN`:`FIRST TO ${GOAL} WINS UNLOCKS A MYSTERY SKIN`;lil(it,540,379,fit(it,1000,34,18),'#fff')}}
  {const n=S.balls.filter(b=>b.alive).length;if(S.phase==='fight'&&S.fin!=null&&n>1&&!S.koT){const left=Math.max(0,Math.ceil(18-S.fin)),pul=.5+.5*Math.sin(performance.now()/(left<=3?90:200));
@@ -877,10 +877,25 @@ function hud(now){
  // toasts and knockout feed
  S.toasts.forEach((t,i)=>{ctx.globalAlpha=Math.min(1,t.t*1.5);const big=t.kind==='big',sz=big?60:38,fs=fit(t.text,940,sz,20),w=ctx.measureText(t.text).width+70,y=(S.phase==='fight'&&n===2?524:(S.phase==='lobby'?482:404))+jbH+i*90;card(540-w/2,y,w,big?84:62,big?'#ff4f8b':'#fff',36,6);lil(t.text,540,y+(big?62:46),fs,big?'#fff':INK);ctx.globalAlpha=1});
  [].forEach((f,i)=>{ctx.globalAlpha=Math.min(1,f.t);const fs=fit(f.text,920,28,16),w=ctx.measureText(f.text).width+44,y=1388+i*44;card(540-w/2,y,w,40,f.me?'#fff':'rgba(255,255,255,.85)',21,4);lil(f.text,540,y+30,fs,INK);ctx.globalAlpha=1});
- if(S.phase==='win'&&S.winner){const b=S.winner;ctx.fillStyle='rgba(27,27,47,.55)';ctx.fillRect(0,390,W,1040);card(70,410,940,1000,'#ffd23f',40,10);crown(540,470,2.2);
-  const g=S.grand===b.name,rv=g&&S.t>WIN_T+3.2;if(rv){const sh=Math.sin(now/40)*8*(S.t-WIN_T-3.2);ctx.save();ctx.translate(540+sh,610);ctx.rotate(sh*.01);card(-75,-70,150,140,'#ff4f8b',24,7);ctx.fillStyle='#ffd23f';ctx.fillRect(-14,-70,28,140);ctx.fillRect(-75,-14,150,28);lil('?',0,30,90,'#fff','center',10);ctx.restore()}else{if(g&&!S.revealed){S.revealed=true;burst(250);sfx('sting')}ball(b,540,600+Math.abs(Math.sin(now/220))*-18,80,1,'happy')}const s=g?(rv?'MYSTERY SKIN UNLOCKING...':`${SKIN[S.skins.get(b.name)]?.name||''} SKIN UNLOCKED!`):S.bossWin>1?'BOSS DEFEATED!':`${b.name} WINS!`;lil(s,540,770,fit(s,860,76,30),g?'#ff4f8b':'#fff','center',14);
-  inter(g?`${b.name} hit ${GOAL} wins! Keeps this skin every round`:S.bossWin>1?`${S.bossWin} viewers each get a win`:b.bot?`Outlasted ${S.startN-1} other players`:`Outlasted ${S.startN-1} others · ${S.wins.get(b.name)||0}/${GOAL} wins`,540,822,28,INK);
-  scoreboard(now,850);lil(g?`Next: first to ${GOAL} wins gets a mystery skin`:'Next round soon · type to join',540,1385,fit(`Next: first to ${GOAL} wins gets a mystery skin`,880,34,22),INK)}
+ if(S.phase==='win'&&S.winner){const b=S.winner,g=S.grand===b.name;ctx.fillStyle='rgba(27,27,47,.55)';ctx.fillRect(0,390,W,1040);
+  if(g){// ---- mystery skin reveal ----
+   const id=S.skins&&S.skins.get(b.name),K=SKIN[id]||{},rv=S.t>WIN_T+3.2,T=now/1000,col=K.rb?`hsl(${(T*140)%360},90%,60%)`:(K.base||'#ffd23f'),lt=K.rb?`hsl(${(T*140+40)%360},95%,80%)`:(K.light||'#fff');
+   card(70,410,940,1000,'#1b1b2f',40,10);
+   if(rv){const k=S.t-WIN_T-3.2,sh=Math.sin(now/35)*14*Math.min(1,1.9-k);lil('MYSTERY SKIN',540,520,70,'#ffd23f','center',10);
+    ctx.save();ctx.translate(540+sh,760);ctx.rotate(sh*.012);ctx.scale(1.5,1.5);card(-90,-85,180,170,'#ff4f8b',26,8);ctx.fillStyle='#ffd23f';ctx.fillRect(-16,-85,32,170);ctx.fillRect(-90,-16,180,32);lil('?',0,36,110,'#fff','center',12);ctx.restore();
+    lil(`${b.name} hit ${GOAL} wins!`,540,1030,fit(`${b.name} hit ${GOAL} wins!`,860,54,26),'#fff','center',8);inter('opening...',540,1085,34,'#ffd23f','center',800)}
+   else{if(!S.revealed){S.revealed=true;burst(300);sfx('sting');S.shake=Math.max(S.shake,10)}
+    ctx.save();ctx.translate(540,740);ctx.rotate(T*.6);ctx.globalAlpha=.35;ctx.fillStyle=col;for(let i=0;i<12;i++){ctx.rotate(Math.PI/6);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-60,-420);ctx.lineTo(60,-420);ctx.closePath();ctx.fill()}ctx.restore();ctx.globalAlpha=1;
+    ctx.fillStyle=col;ctx.globalAlpha=.25+.1*Math.sin(T*4);ctx.beginPath();ctx.arc(540,740,190,0,7);ctx.fill();ctx.globalAlpha=1;
+    lil('NEW SKIN UNLOCKED!',540,520,fit('NEW SKIN UNLOCKED!',860,66,30),'#ffd23f','center',10);
+    ball(b,540,740+Math.sin(T*3)*12,135,1,'happy');
+    const nm=`${K.name||''} SKIN`;lil(nm,540,990,fit(nm,860,110,40),lt,'center',14);
+    lil(b.name,540,1065,fit(b.name,860,56,26),'#fff','center',8);
+    inter('earned with 5 wins · they keep it every round',540,1115,30,'#c9c9e0','center',700);
+    lil(`NEXT MYSTERY SKIN: FIRST TO ${GOAL} WINS`,540,1330,fit(`NEXT MYSTERY SKIN: FIRST TO ${GOAL} WINS`,860,42,22),'#ffd23f','center',8);inter('type in chat to start winning',540,1375,30,'#fff','center',700)}}
+  else{card(70,410,940,1000,'#ffd23f',40,10);crown(540,470,2.2);ball(b,540,600+Math.abs(Math.sin(now/220))*-18,80,1,'happy');const s=S.bossWin>1?'BOSS DEFEATED!':`${b.name} WINS!`;lil(s,540,770,fit(s,860,76,30),'#fff','center',14);
+   inter(S.bossWin>1?`${S.bossWin} viewers each get a win`:b.bot?`Outlasted ${S.startN-1} other players`:`Outlasted ${S.startN-1} others · ${S.wins.get(b.name)||0}/${GOAL} wins`,540,822,28,INK);
+   scoreboard(now,850);lil('Next round soon · type to join',540,1385,34,INK)}}
 }
 
 // ---------- loop ----------
