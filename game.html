@@ -1034,10 +1034,10 @@ $('mus').addEventListener('click',e=>{if(!AC)initAudio();unlockAudio();musicTogg
  // ---- wide mode (?wide=1): fills a 16:9 screen, game in the middle, info panels on both sides ----
  if(params.get('wide')==='1'){window.__wide=true;const src=document.getElementById('c'),srcCtx=ctx,WH=+(params.get('wres')||1080),wc=document.createElement('canvas');wc.width=Math.round(WH*16/9);wc.height=WH;
   const st2=document.createElement('style');st2.textContent="#c{display:none!important}#wide{position:fixed;inset:0;width:100vw!important;height:100vh!important;display:block}";document.head.appendChild(st2);wc.id='wide';document.body.appendChild(wc);const wx=wc.getContext('2d');
-  const SY=230,SH=1210,DW=Math.round(1080*1080/SH),DX=Math.round((1920-DW)/2);
+  const DW=608,DX=656;// the whole phone layout sits in the exact middle 9:16 strip, so YouTube's vertical crop shows the full game
   const compose=now=>{const k=wc.height/1080,f=src.width/1080;ctx=wx;try{wx.setTransform(k,0,0,k,0,0);wx.imageSmoothingEnabled=true;
     wx.drawImage(lava,0,0,1920,1080);wx.fillStyle='rgba(12,10,28,.45)';wx.fillRect(0,0,1920,1080);
-    wx.drawImage(src,0,SY*f,src.width,SH*f,DX,0,DW,1080);wx.lineWidth=8;wx.strokeStyle=INK;wx.strokeRect(DX,-10,DW,1100);
+    wx.drawImage(src,0,0,src.width,src.height,DX,0,DW,1080);
     const LX=DX/2,RX=1920-DX/2,pu=.5+.5*Math.sin(now/160),bl=Math.floor(now/600)%2;
     // left: how to join
     wx.save();wx.translate(LX,330);wx.scale(1+pu*.04,1+pu*.04);card(-205,-170,410,340,'#1b1b2f',40,8);lil('TYPE',0,-80,92,'#ffd23f','center',11);lil('ANYTHING',0,10,fit('ANYTHING',370,92,40),'#ffd23f','center',11);lil('IN CHAT',0,100,84,'#fff','center',10);wx.restore();
